@@ -1,0 +1,35 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Electron: Main",
+      "type": "node",
+      "request": "launch",
+      "runtimeExecutable": "${workspaceFolder}/node_modules/.bin/electron",
+      "runtimeArgs": ["--remote-debugging-port=9223", "."],
+      "cwd": "${workspaceFolder}",
+      "outFiles": ["${workspaceFolder}/dist-electron/**/*.js"],
+      "sourceMaps": true,
+      "console": "integratedTerminal",
+      "preLaunchTask": "dev"
+    },
+    {
+      "name": "Electron: Preload",
+      "type": "node",
+      "request": "launch",
+      "runtimeExecutable": "${workspaceFolder}/node_modules/.bin/electron",
+      "runtimeArgs": ["--remote-debugging-port=9223", "."],
+      "cwd": "${workspaceFolder}",
+      "outFiles": ["${workspaceFolder}/dist-electron/**/*.mjs"],
+      "sourceMaps": true
+    },
+    {
+      "name": "Chrome: Renderer",
+      "type": "pwa-chrome",
+      "request": "launch",
+      "url": "http://localhost:5173",
+      "webRoot": "${workspaceFolder}/src/renderer",
+      "sourceMaps": true
+    }
+  ]
+}

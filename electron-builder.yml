@@ -1,0 +1,53 @@
+appId: com.andol.app
+productName: Andol
+asar: true
+icon: build/icons/icon.png
+
+directories:
+  output: release/${version}-win
+  buildResources: build
+
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+
+extraResources:
+  - from: build/icons
+    to: icons
+
+mac:
+  target:
+    - target: dmg
+      arch:
+        - x64
+        - arm64
+  artifactName: ${productName}-Mac-${version}-${arch}.${ext}
+  category: public.app-category.productivity
+
+win:
+  icon: build/icons/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: ${productName}-Windows-${version}-Setup.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
+  installerIcon: build/icons/icon.ico
+  uninstallerIcon: build/icons/icon.ico
+  installerHeaderIcon: build/icons/icon.ico
+  license: build/installer/license.txt
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Andol
+
+linux:
+  target:
+    - AppImage
+  artifactName: ${productName}-Linux-${version}.${ext}
+  category: Utility

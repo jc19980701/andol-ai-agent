@@ -1,0 +1,299 @@
+/* ========== 主题变量 ========== */
+:root {
+  /* 字号缩放基准，设置页可调整 */
+  --font-scale: 1;
+  color-scheme: light;
+
+  /* 浅色主题 */
+  --bg-primary: #ffffff;
+  --bg-secondary: #f5f5f5;
+  --bg-tertiary: #e8e8e8;
+  --text-primary: #1f1f1f;
+  --text-secondary: #666666;
+  --text-tertiary: #999999;
+  --border-color: #e0e0e0;
+  --accent-color: #4f7cff;
+  --accent-hover: #3d6ae8;
+  --danger-color: #ff4d4f;
+  --success-color: #52c41a;
+  --warning-color: #faad14;
+}
+
+/* 深色主题 */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg-primary: #1a1a1a;
+  --bg-secondary: #252525;
+  --bg-tertiary: #303030;
+  --text-primary: #ffffff;
+  --text-secondary: #aaaaaa;
+  --text-tertiary: #666666;
+  --border-color: #3a3a3a;
+  --accent-color: #4f7cff;
+  --accent-hover: #6b93ff;
+}
+
+/* ========== 深色主题界面适配 ========== */
+/* 组件内有大量按浅色主题写死的颜色，这里统一覆盖为深色语义色 */
+[data-theme='dark'] body,
+[data-theme='dark'] .app-shell,
+[data-theme='dark'] .main-area,
+[data-theme='dark'] .main-content,
+[data-theme='dark'] .chat-page,
+[data-theme='dark'] .welcome-page,
+[data-theme='dark'] .page,
+[data-theme='dark'] .settings-page {
+  background: #171719 !important;
+  color: #e8e8ea !important;
+}
+
+[data-theme='dark'] .sidebar {
+  background: #1e1e21 !important;
+  border-right-color: #2d2d31 !important;
+}
+
+[data-theme='dark'] .topbar {
+  background: #171719 !important;
+}
+
+/* 卡片、弹层、输入框类表面 */
+[data-theme='dark'] .card,
+[data-theme='dark'] .library-card,
+[data-theme='dark'] .expert-card,
+[data-theme='dark'] .modal,
+[data-theme='dark'] .search-modal,
+[data-theme='dark'] .user-popover,
+[data-theme='dark'] .permission-card,
+[data-theme='dark'] .pop-menu,
+[data-theme='dark'] .composer,
+[data-theme='dark'] .composer-footer,
+[data-theme='dark'] .welcome-card,
+[data-theme='dark'] .quick-chip,
+[data-theme='dark'] .suggestion,
+[data-theme='dark'] .attach-chip,
+[data-theme='dark'] .key,
+[data-theme='dark'] .banner,
+[data-theme='dark'] .task-row,
+[data-theme='dark'] .file-row,
+[data-theme='dark'] .toggle {
+  background: #232327 !important;
+}
+
+[data-theme='dark'] .card,
+[data-theme='dark'] .library-card,
+[data-theme='dark'] .expert-card,
+[data-theme='dark'] .modal,
+[data-theme='dark'] .search-modal,
+[data-theme='dark'] .user-popover,
+[data-theme='dark'] .permission-card,
+[data-theme='dark'] .pop-menu,
+[data-theme='dark'] .composer,
+[data-theme='dark'] .composer-footer,
+[data-theme='dark'] .search-box,
+[data-theme='dark'] .setting-row,
+[data-theme='dark'] .permission-desc,
+[data-theme='dark'] .banner,
+[data-theme='dark'] .quick-chip,
+[data-theme='dark'] .suggestion,
+[data-theme='dark'] .app-shell input:not([type='checkbox']),
+[data-theme='dark'] .app-shell select,
+[data-theme='dark'] .app-shell textarea {
+  border-color: #35353a !important;
+}
+
+[data-theme='dark'] .app-shell input:not([type='checkbox']),
+[data-theme='dark'] .app-shell select,
+[data-theme='dark'] .app-shell textarea {
+  background: #1d1d20 !important;
+  color: #e8e8ea !important;
+}
+
+[data-theme='dark'] .app-shell input[type='checkbox'] {
+  accent-color: #6a8fd6 !important;
+}
+
+/* 主要文字 */
+[data-theme='dark'] .topbar-title,
+[data-theme='dark'] .menu-item,
+[data-theme='dark'] .session-item,
+[data-theme='dark'] .group-item,
+[data-theme='dark'] .group-child,
+[data-theme='dark'] .page-header h1,
+[data-theme='dark'] .card h2,
+[data-theme='dark'] .settings-nav button.active,
+[data-theme='dark'] .setting-row .label,
+[data-theme='dark'] .about-name,
+[data-theme='dark'] .expert-name,
+[data-theme='dark'] .card-title,
+[data-theme='dark'] .file-name,
+[data-theme='dark'] .task-name,
+[data-theme='dark'] .welcome-title,
+[data-theme='dark'] .quick-chip,
+[data-theme='dark'] .suggestion,
+[data-theme='dark'] .session-actions button,
+[data-theme='dark'] .message-content,
+[data-theme='dark'] .composer-input textarea,
+[data-theme='dark'] .pop-menu button,
+[data-theme='dark'] .permission-row,
+[data-theme='dark'] .search-results button,
+[data-theme='dark'] .model-tag,
+[data-theme='dark'] .footer-tag {
+  color: #e8e8ea !important;
+}
+
+[data-theme='dark'] .session-item.active,
+[data-theme='dark'] .session-item.active .session-title {
+  color: #ffffff !important;
+}
+
+/* 次要文字 */
+[data-theme='dark'] .brand-version,
+[data-theme='dark'] .discover-btn,
+[data-theme='dark'] .menu-tag,
+[data-theme='dark'] .section-title,
+[data-theme='dark'] .session-time,
+[data-theme='dark'] .user-name,
+[data-theme='dark'] .settings-nav button,
+[data-theme='dark'] .setting-row .hint,
+[data-theme='dark'] .page-header p,
+[data-theme='dark'] .hint,
+[data-theme='dark'] .expert-desc,
+[data-theme='dark'] .card-desc,
+[data-theme='dark'] .file-type,
+[data-theme='dark'] .file-size,
+[data-theme='dark'] .file-date,
+[data-theme='dark'] .task-schedule,
+[data-theme='dark'] .builtin,
+[data-theme='dark'] .pop-title,
+[data-theme='dark'] .pop-item,
+[data-theme='dark'] .assistant-name,
+[data-theme='dark'] .message-status,
+[data-theme='dark'] .disclaimer,
+[data-theme='dark'] .summary,
+[data-theme='dark'] .banner span,
+[data-theme='dark'] .key,
+[data-theme='dark'] .search-box kbd,
+[data-theme='dark'] .search-results small,
+[data-theme='dark'] .empty-result,
+[data-theme='dark'] .permission-desc,
+[data-theme='dark'] .composer-input textarea::placeholder {
+  color: #96969d !important;
+}
+
+/* 悬停与选中态 */
+[data-theme='dark'] .discover-btn:hover,
+[data-theme='dark'] .menu-item:hover,
+[data-theme='dark'] .session-item:hover,
+[data-theme='dark'] .group-item:hover,
+[data-theme='dark'] .group-child:hover,
+[data-theme='dark'] .settings-nav button:hover,
+[data-theme='dark'] .tabs button,
+[data-theme='dark'] .use-btn:hover,
+[data-theme='dark'] .search-results button:hover,
+[data-theme='dark'] .round-icon:hover,
+[data-theme='dark'] .model-tag:hover,
+[data-theme='dark'] .pop-menu button:hover,
+[data-theme='dark'] .quick-chip:hover,
+[data-theme='dark'] .suggestion:hover,
+[data-theme='dark'] .more:hover {
+  background: #2c2c31 !important;
+}
+
+[data-theme='dark'] .session-item.active,
+[data-theme='dark'] .settings-nav button.active,
+[data-theme='dark'] .tabs button.active {
+  background: #343439 !important;
+}
+
+[data-theme='dark'] .user-icon,
+[data-theme='dark'] .topbar-actions button {
+  color: #a9a9b0 !important;
+}
+
+/* 按钮与状态色 */
+[data-theme='dark'] .primary-btn,
+[data-theme='dark'] .settings-footer .save,
+[data-theme='dark'] .modal-actions .primary-btn,
+[data-theme='dark'] .send-btn.ready {
+  background: #ececef !important;
+  border-color: #ececef !important;
+  color: #1c1c1e !important;
+}
+
+[data-theme='dark'] .toggle:not(.on) {
+  background: #404048 !important;
+}
+
+[data-theme='dark'] .message.user .message-content {
+  background: #2b2b30 !important;
+  color: #e8e8ea !important;
+}
+
+[data-theme='dark'] ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* 版本更新卡片 */
+[data-theme='dark'] .plain-btn,
+[data-theme='dark'] .save-btn {
+  background: #2b2b30 !important;
+  border-color: #35353a !important;
+  color: #e8e8ea !important;
+}
+
+[data-theme='dark'] .save-btn {
+  background: #ececef !important;
+  border-color: #ececef !important;
+  color: #1c1c1e !important;
+}
+
+[data-theme='dark'] .update-notes {
+  background: #232327 !important;
+  color: #b0b0b6 !important;
+}
+
+[data-theme='dark'] .progress-track {
+  background: #35353a !important;
+}
+
+/* ========== 工具类 ========== */
+.flex {
+  display: flex;
+}
+
+.flex-col {
+  flex-direction: column;
+}
+
+.flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.flex-1 {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.text-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 窗口拖动区域（Electron 无边框窗口） */
+.drag-region {
+  -webkit-app-region: drag;
+}
+
+.no-drag {
+  -webkit-app-region: no-drag;
+}
