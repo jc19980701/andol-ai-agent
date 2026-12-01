@@ -1,0 +1,41 @@
+import { spawnSync } from 'node:child_process'
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
+import path from 'node:path'
+
+const root = process.cwd()
+const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'))
+const version = pkg.version
+
+const now = new Date()
+const pad = (n) => String(n).padStart(2, '0')
+const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
+const outDir = `release/${version}-${stamp}`
+
+const env = {
+  ...process.env,
+  ELECTRON_BUILDER_BINARIES_MIRROR: 'https://npmmirror.com/mirrors/electron-builder-binaries/',
+  ELECTRON_MIRROR: 'https://npmmirror.com/mirrors/electron/',
+}
+
+console.log(`\n[build] 输出目录: ${outDir}`)
+const result = spawnSync('npx', ['electron-builder', '--win', `-c.directories.output=${outDir}`], {
+  stdio: 'inherit',
+  shell: true,
+  env,
+})
+if (result.status !== 0) {
+  console.error(`[build] electron-builder 失败，退出码 ${result.status}`)
+  process.exit(result.status ?? 1)
+}
+
+const exeName = `Andol-Windows-${version}-Setup.exe`
+const srcExe = path.join(root, outDir, exeName)
+const standardDir = path.join(root, 'release', version)
+mkdirSync(standardDir, { recursive: true })
+if (existsSync(srcExe)) {
+  copyFileSync(srcExe, path.join(standardDir, exeName))
+  const blockMap = `${srcExe}.blockmap`
+  if (existsSync(blockMap)) copyFileSync(blockMap, path.join(standardDir, `${exeName}.blockmap`))
+  console.log(`\n[build] 安装包: release/${version}/${exeName}`)
+}
+console.log(`[build] 本次构建目录: ${outDir}`)

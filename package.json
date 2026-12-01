@@ -1,0 +1,42 @@
+{
+  "name": "andol-ai-agent",
+  "private": true,
+  "version": "2.1.3",
+  "description": "Andol - AI 桌面助手",
+  "type": "module",
+  "main": "dist-electron/index.js",
+  "author": "Andol Team",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "dev:web": "cross-env ELECTRON=false vite",
+    "dev:electron": "cross-env ELECTRON=true vite",
+    "build": "vue-tsc --project tsconfig.renderer.json && vite build && node scripts/build.js",
+    "build:web": "vue-tsc --project tsconfig.renderer.json && vite build --config vite.web.config.ts",
+    "build:mac": "vue-tsc --project tsconfig.renderer.json && vite build && node scripts/build-mac.js",
+    "build:main": "tsc --project tsconfig.main.json",
+    "build:preload": "tsc --project tsconfig.preload.json",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --project tsconfig.renderer.json && tsc --project tsconfig.main.json && tsc --project tsconfig.preload.json",
+    "lint": "eslint . --ext .ts,.vue",
+    "postinstall": "node scripts/postinstall.js"
+  },
+  "dependencies": {
+    "axios": "^1.6.8",
+    "pinia": "^2.1.7",
+    "vue": "^3.4.21",
+    "vue-router": "^4.3.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.0.4",
+    "cross-env": "^10.1.0",
+    "electron": "^30.0.1",
+    "electron-builder": "^24.13.3",
+    "sass": "^1.72.0",
+    "typescript": "^5.2.2",
+    "vite": "^5.1.6",
+    "vite-plugin-electron": "^0.28.6",
+    "vite-plugin-electron-renderer": "^0.14.5",
+    "vue-tsc": "^2.0.26"
+  }
+}
