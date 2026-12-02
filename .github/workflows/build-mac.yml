@@ -59,3 +59,21 @@ jobs:
           path: release/*/*.dmg
           if-no-files-found: error
           retention-days: 30
+
+      # 发布到 GitHub Release —— 附件走 CDN 下载，比 Artifact API 快很多
+      - name: Publish DMG to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mac-v1.0.0-${{ github.run_number }}
+          name: Andol macOS v1.0.0 (Build ${{ github.run_number }})
+          body: |
+            Andol macOS 安装包（自动构建）
+
+            - `Andol-Mac-1.0.0-arm64.dmg` —— Apple Silicon (M1/M2/M3)
+            - `Andol-Mac-1.0.0-x64.dmg` —— Intel 芯片
+
+            未签名应用：首次打开若提示"未识别的开发者"，右键 → 打开即可。
+          files: release/*/*.dmg
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
