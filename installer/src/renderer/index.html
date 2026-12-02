@@ -69,6 +69,11 @@
             <button class="btn secondary" id="btnBrowse">浏览...</button>
           </div>
           <p class="hint" id="pathHint">安装完成后将在此目录创建应用文件</p>
+          <label class="check-row">
+            <input type="checkbox" id="chkDesktop" checked />
+            <span class="check-box"></span>
+            <span class="check-text">创建桌面快捷方式</span>
+          </label>
           <div class="actions">
             <button class="btn secondary" id="btnBackPath">上一步</button>
             <button class="btn primary" id="btnInstallNext">下一步</button>
@@ -113,7 +118,14 @@
             <div class="info-row"><span>版本</span><strong id="uninstallVersion">-</strong></div>
             <div class="info-row"><span>状态</span><strong id="uninstallStatus2">检测中...</strong></div>
           </div>
-          <p class="hint">你的对话记录和设置会保留，卸载不会删除个人数据。</p>
+          <label class="check-row danger-check">
+            <input type="checkbox" id="chkDeleteData" />
+            <span class="check-box"></span>
+            <span class="check-text">
+              删除本地配置和个人资料
+              <small>包括对话记录、设置等，删除后无法恢复</small>
+            </span>
+          </label>
           <div class="actions">
             <button class="btn secondary" id="btnCancelUninstall">取消</button>
             <button class="btn danger" id="btnUninstallNext">卸载</button>

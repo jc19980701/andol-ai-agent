@@ -232,7 +232,7 @@ function findInstalledAndol() {
 }
 
 // 安装
-ipcMain.handle('install', async (event, installDir) => {
+ipcMain.handle('install', async (event, installDir, options = {}) => {
   const oldNoAsar = process.noAsar
   try {
     const source = getAppSource()
@@ -251,8 +251,11 @@ ipcMain.handle('install', async (event, installDir) => {
     // 创建快捷方式
     if (!fs.existsSync(START_MENU)) fs.mkdirSync(START_MENU, { recursive: true })
     const exePath = path.join(installDir, APP_NAME + '.exe')
+    // 开始菜单快捷方式始终创建；桌面快捷方式按用户选择
     createShortcut(exePath, path.join(START_MENU, 'Andol.lnk'), installDir)
-    createShortcut(exePath, path.join(process.env.USERPROFILE || 'C:\\', 'Desktop', 'Andol.lnk'), installDir)
+    if (options.createDesktopShortcut !== false) {
+      createShortcut(exePath, path.join(process.env.USERPROFILE || 'C:\\', 'Desktop', 'Andol.lnk'), installDir)
+    }
 
     // 写注册表
     writeRegistry(installDir)
@@ -272,7 +275,7 @@ ipcMain.handle('get-uninstall-info', async () => {
 })
 
 // 执行卸载
-ipcMain.handle('uninstall', async () => {
+ipcMain.handle('uninstall', async (event, options = {}) => {
   try {
     const info = findInstalledAndol()
     const installDir = info?.InstallLocation || null
@@ -294,6 +297,19 @@ ipcMain.handle('uninstall', async () => {
     ]) {
       if (fs.existsSync(p)) fs.unlinkSync(p)
     }
+    // 可选：删除本地配置和个人资料（对话记录、设置等）
+    if (options.deleteData) {
+      const dataDirs = [
+        path.join(process.env.APPDATA || '', 'Andol'),
+        path.join(process.env.LOCALAPPDATA || '', 'Andol'),
+      ]
+      for (const d of dataDirs) {
+        if (d && fs.existsSync(d)) {
+          try { fs.rmSync(d, { recursive: true, force: true }) } catch (e) {}
+        }
+      }
+    }
+
     // 删注册表记录（固定键 + 找到的 GUID 键）
     for (const key of [REG_KEY, info?.KeyPath].filter(Boolean)) {
       try { execFileSync('reg', ['delete', key, '/f'], { stdio: 'ignore' }) } catch (e) {}

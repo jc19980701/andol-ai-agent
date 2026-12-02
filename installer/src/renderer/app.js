@@ -85,7 +85,9 @@ function bindEvents() {
     $('progressFill').style.width = '30%'
     $('progressText').textContent = '30%'
 
-    const result = await api.install(installPath)
+    const result = await api.install(installPath, {
+      createDesktopShortcut: $('chkDesktop').checked,
+    })
 
     $('progressFill').style.width = '100%'
     $('progressText').textContent = '100%'
@@ -106,7 +108,9 @@ function bindEvents() {
     showPage('uninstallFlow', 'uninstalling')
     $('uninstallStatusText').textContent = '正在清理应用文件和快捷方式...'
     $('uninstallProgressFill').style.width = '60%'
-    const result = await api.uninstall()
+    const result = await api.uninstall({
+      deleteData: $('chkDeleteData').checked,
+    })
     $('uninstallProgressFill').style.width = '100%'
     setTimeout(() => showPage('uninstallFlow', 'uninstallDone'), 500)
   }
