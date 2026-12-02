@@ -11,15 +11,18 @@ const rootDir = path.join(installerDir, '..')
 const pkgPath = path.join(installerDir, 'package.json')
 const builderPath = path.join(installerDir, 'electron-builder.yml')
 const mainPath = path.join(installerDir, 'src', 'main.js')
+const nshPath = path.join(installerDir, 'build', 'installer.nsh')
 
 const pkgOrig = fs.readFileSync(pkgPath, 'utf8')
 const builderOrig = fs.readFileSync(builderPath, 'utf8')
 const mainOrig = fs.readFileSync(mainPath, 'utf8')
+const nshOrig = fs.readFileSync(nshPath, 'utf8')
 
 function restore() {
   fs.writeFileSync(pkgPath, pkgOrig)
   fs.writeFileSync(builderPath, builderOrig)
   fs.writeFileSync(mainPath, mainOrig)
+  fs.writeFileSync(nshPath, nshOrig)
 }
 
 try {
@@ -58,8 +61,16 @@ nsis:
   createDesktopShortcut: false
   createStartMenuShortcut: false
   deleteAppDataOnUninstall: true
+  warningsAsErrors: false
+  include: build/installer.nsh
 `
   fs.writeFileSync(builderPath, unBuilder)
+
+  // 3.5 覆盖 NSIS 文案为"正在加载卸载程序"
+  const unNsh = nshOrig
+    .replace('正在加载安装程序, 请稍候...', '正在加载卸载程序, 请稍候...')
+    .replace('Loading installer, please wait...', 'Loading uninstaller, please wait...')
+  fs.writeFileSync(nshPath, unNsh)
 
   // 4. 打包
   const env = { ...process.env }
