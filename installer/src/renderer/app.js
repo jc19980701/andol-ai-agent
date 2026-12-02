@@ -112,6 +112,11 @@ function bindEvents() {
       deleteData: $('chkDeleteData').checked,
     })
     $('uninstallProgressFill').style.width = '100%'
+    if (!result.success) {
+      $('uninstallStatusText').textContent = result.error || '卸载失败，请重试'
+      $('uninstallStatusText').style.color = '#e74c3c'
+      return
+    }
     setTimeout(() => showPage('uninstallFlow', 'uninstallDone'), 500)
   }
   $('btnUninstallFinish').onclick = () => api.windowClose()

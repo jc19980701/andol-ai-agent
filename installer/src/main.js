@@ -274,51 +274,99 @@ ipcMain.handle('get-uninstall-info', async () => {
   return { installed: false }
 })
 
+// 结束指定目录下正在运行的进程（卸载前必须，否则 exe 文件被锁定无法删除）
+function killAppsInDir(dir) {
+  try {
+    const ps = `Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '${dir}*' } | Stop-Process -Force -ErrorAction SilentlyContinue`
+    execFileSync('powershell', ['-NoProfile', '-Command', ps], {
+      stdio: 'ignore', windowsHide: true,
+    })
+    return true
+  } catch (e) {
+    return false
+  }
+}
+
+// 删除目录，带重试（等待文件句柄释放）
+function removeDirWithRetry(dir, retries = 8) {
+  const old = process.noAsar
+  process.noAsar = true
+  try {
+    for (let i = 0; i < retries; i++) {
+      try {
+        fs.rmSync(dir, { recursive: true, force: true })
+        if (!fs.existsSync(dir)) return { ok: true }
+      } catch (e) {
+        if (i === retries - 1) return { ok: false, error: e.message }
+      }
+      // 等待后重试
+      const until = Date.now() + 500
+      while (Date.now() < until) {}
+    }
+    return { ok: !fs.existsSync(dir), error: fs.existsSync(dir) ? '目录仍存在' : null }
+  } finally {
+    process.noAsar = old
+  }
+}
+
 // 执行卸载
 ipcMain.handle('uninstall', async (event, options = {}) => {
-  try {
-    const info = findInstalledAndol()
-    const installDir = info?.InstallLocation || null
+  const info = findInstalledAndol()
+  const installDir = info?.InstallLocation || null
+  const notes = []
 
-    if (installDir && fs.existsSync(installDir)) {
-      // 临时关闭 asar 拦截，避免删除含 app.asar 的目录时出错
-      const old = process.noAsar
-      process.noAsar = true
-      try {
-        fs.rmSync(installDir, { recursive: true, force: true })
-      } finally {
-        process.noAsar = old
-      }
-    }
-    // 删快捷方式
-    for (const p of [
-      path.join(START_MENU, 'Andol.lnk'),
-      path.join(process.env.USERPROFILE || 'C:\\', 'Desktop', 'Andol.lnk'),
+  // 1. 结束正在运行的应用并删除安装目录
+  // 注册表记录可能已被删掉但文件还在，此时扫描常见安装位置兜底
+  const candidateDirs = [installDir]
+  if (!installDir || !fs.existsSync(installDir)) {
+    for (const d of [
+      path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Andol'),
+      'D:\\andol',
+      'C:\\Program Files\\Andol',
     ]) {
-      if (fs.existsSync(p)) fs.unlinkSync(p)
+      if (d && fs.existsSync(path.join(d, 'Andol.exe'))) candidateDirs.push(d)
     }
-    // 可选：删除本地配置和个人资料（对话记录、设置等）
-    if (options.deleteData) {
-      const dataDirs = [
-        path.join(process.env.APPDATA || '', 'Andol'),
-        path.join(process.env.LOCALAPPDATA || '', 'Andol'),
-      ]
-      for (const d of dataDirs) {
-        if (d && fs.existsSync(d)) {
-          try { fs.rmSync(d, { recursive: true, force: true }) } catch (e) {}
-        }
+  }
+  for (const dir of candidateDirs.filter(Boolean)) {
+    if (!fs.existsSync(dir)) continue
+    killAppsInDir(dir)
+    const r = removeDirWithRetry(dir)
+    if (!r.ok) {
+      return {
+        success: false,
+        error: `无法删除安装目录（可能被占用）：${r.error}\n请关闭 Andol 后重试。`,
       }
     }
-
-    // 删注册表记录（固定键 + 找到的 GUID 键）
-    for (const key of [REG_KEY, info?.KeyPath].filter(Boolean)) {
-      try { execFileSync('reg', ['delete', key, '/f'], { stdio: 'ignore' }) } catch (e) {}
-    }
-
-    return { success: true }
-  } catch (e) {
-    return { success: false, error: e.message }
   }
+
+  // 2. 删快捷方式
+  for (const p of [
+    path.join(START_MENU, 'Andol.lnk'),
+    path.join(process.env.USERPROFILE || 'C:\\', 'Desktop', 'Andol.lnk'),
+  ]) {
+    try { if (fs.existsSync(p)) fs.unlinkSync(p) } catch (e) { notes.push('快捷方式未完全删除') }
+  }
+
+  // 3. 可选：删除本地配置和个人资料
+  if (options.deleteData) {
+    const dataDirs = [
+      path.join(process.env.APPDATA || '', 'Andol'),
+      path.join(process.env.LOCALAPPDATA || '', 'Andol'),
+    ]
+    for (const d of dataDirs) {
+      if (d && fs.existsSync(d)) {
+        const r = removeDirWithRetry(d)
+        if (!r.ok) notes.push('个人数据未完全删除')
+      }
+    }
+  }
+
+  // 4. 最后才删注册表记录（保证失败时还能重试卸载）
+  for (const key of [REG_KEY, info?.KeyPath].filter(Boolean)) {
+    try { execFileSync('reg', ['delete', key, '/f'], { stdio: 'ignore' }) } catch (e) {}
+  }
+
+  return { success: true, notes }
 })
 
 // 窗口控制
