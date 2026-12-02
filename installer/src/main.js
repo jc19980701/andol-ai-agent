@@ -149,6 +149,55 @@ function writeRegistry(installDir) {
   }
 }
 
+// 遍历注册表卸载项，找到真正的 Andol 应用记录
+// 排除安装器/卸载器自身的 NSIS 记录（DisplayName 含"安装程序/卸载程序"）
+function findInstalledAndol() {
+  const roots = ['HKCU', 'HKLM']
+  const views = ['64', '32']
+  for (const view of views) {
+    for (const root of roots) {
+      try {
+        // 用 reg query /s 递归列出该视图下所有卸载项
+        const out = execFileSync(
+          'reg',
+          ['query', `${root}\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall`, '/s', `/reg:${view}`],
+          { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true },
+        )
+        const lines = out.split(/\r?\n/)
+        let currentKey = null
+        let current = {}
+        const flush = () => {
+          if (
+            current.DisplayName &&
+            /^Andol(\s|$)/.test(current.DisplayName) &&
+            !/安装程序|卸载程序|Installer|Uninstaller/i.test(current.DisplayName) &&
+            (current.InstallLocation || current.UninstallString)
+          ) {
+            return { ...current, KeyPath: currentKey }
+          }
+          return null
+        }
+        for (const line of lines) {
+          if (line.startsWith('HKEY_') || line.startsWith('HK')) {
+            const found = flush()
+            if (found) return found
+            currentKey = line.trim().replace(/^HKEY_LOCAL_MACHINE/, 'HKLM').replace(/^HKEY_CURRENT_USER/, 'HKCU')
+            current = {}
+          } else {
+            const m = line.match(/^\s*(\w+)\s+REG_SZ\s+(.+)$/)
+            if (m) current[m[1]] = m[2].trim()
+          }
+        }
+        const found = flush()
+        if (found) return found
+      } catch (e) {
+        // 该视图/根键不存在，继续
+      }
+    }
+  }
+  return null
+}
+
 // 安装
 ipcMain.handle('install', async (event, installDir) => {
   const oldNoAsar = process.noAsar
@@ -184,28 +233,26 @@ ipcMain.handle('install', async (event, installDir) => {
 
 // 读取卸载信息
 ipcMain.handle('get-uninstall-info', async () => {
-  try {
-    const out = execFileSync('reg', ['query', REG_KEY], { encoding: 'utf8' })
-    const info = {}
-    for (const line of out.split('\n')) {
-      const m = line.match(/^\s*(\w+)\s+REG_SZ\s+(.+)$/)
-      if (m) info[m[1]] = m[2].trim()
-    }
-    return { installed: true, ...info }
-  } catch (e) {
-    return { installed: false }
-  }
+  const info = findInstalledAndol()
+  if (info) return { installed: true, ...info }
+  return { installed: false }
 })
 
 // 执行卸载
 ipcMain.handle('uninstall', async () => {
   try {
-    const out = execFileSync('reg', ['query', REG_KEY, '/v', 'InstallLocation'], { encoding: 'utf8' })
-    const m = out.match(/InstallLocation\s+REG_SZ\s+(.+)/)
-    const installDir = m ? m[1].trim() : null
+    const info = findInstalledAndol()
+    const installDir = info?.InstallLocation || null
 
     if (installDir && fs.existsSync(installDir)) {
-      fs.rmSync(installDir, { recursive: true, force: true })
+      // 临时关闭 asar 拦截，避免删除含 app.asar 的目录时出错
+      const old = process.noAsar
+      process.noAsar = true
+      try {
+        fs.rmSync(installDir, { recursive: true, force: true })
+      } finally {
+        process.noAsar = old
+      }
     }
     // 删快捷方式
     for (const p of [
@@ -214,8 +261,10 @@ ipcMain.handle('uninstall', async () => {
     ]) {
       if (fs.existsSync(p)) fs.unlinkSync(p)
     }
-    // 删注册表
-    try { execFileSync('reg', ['delete', REG_KEY, '/f'], { stdio: 'ignore' }) } catch (e) {}
+    // 删注册表记录（固定键 + 找到的 GUID 键）
+    for (const key of [REG_KEY, info?.KeyPath].filter(Boolean)) {
+      try { execFileSync('reg', ['delete', key, '/f'], { stdio: 'ignore' }) } catch (e) {}
+    }
 
     return { success: true }
   } catch (e) {
