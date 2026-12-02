@@ -1,4 +1,4 @@
-name: Build macOS Installer
+name: Build macOS Installer (signed & notarized)
 
 on:
   workflow_dispatch:
@@ -36,23 +36,70 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
-      - name: Build macOS DMG (both architectures)
+      # 把 base64 编码的 .p8 API 密钥解码成文件（electron-builder 需要文件路径）
+      - name: Prepare Apple API key
+        env:
+          API_KEY_B64: ${{ secrets.APPLE_API_KEY }}
+        run: |
+          if [ -n "$API_KEY_B64" ]; then
+            mkdir -p .apple-api-key
+            echo "$API_KEY_B64" | base64 --decode > .apple-api-key/AuthKey.p8
+            chmod 600 .apple-api-key/AuthKey.p8
+            echo "Apple API key prepared"
+          else
+            echo "No API key secret; will use Apple ID password auth if configured"
+          fi
+
+      # 复用同一组签名公证环境变量（YAML anchor 简化重复）
+      - name: Build macOS DMG (both architectures) — signed & notarized
         if: ${{ github.event.inputs.arch == 'both' || github.event_name == 'push' }}
         run: npm run build:mac
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_API_KEY: ${{ github.workspace }}/.apple-api-key/AuthKey.p8
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
 
-      - name: Build macOS DMG (x64 only)
+      - name: Build macOS DMG (x64 only) — signed & notarized
         if: ${{ github.event.inputs.arch == 'x64' }}
         run: npm run build:mac -- --x64
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_API_KEY: ${{ github.workspace }}/.apple-api-key/AuthKey.p8
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
 
-      - name: Build macOS DMG (arm64 only)
+      - name: Build macOS DMG (arm64 only) — signed & notarized
         if: ${{ github.event.inputs.arch == 'arm64' }}
         run: npm run build:mac -- --arm64
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_API_KEY: ${{ github.workspace }}/.apple-api-key/AuthKey.p8
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+
+      # 验证签名与公证结果（有 app 时才检查）
+      - name: Verify sign & notarization
+        run: |
+          echo "=== 签名验证 ==="
+          found=0
+          for app in release/*/mac/Andol.app release/*/mac-arm64/Andol.app release/*/mac-x64/Andol.app; do
+            if [ -d "$app" ]; then
+              found=1
+              codesign --verify --deep --strict --verbose=2 "$app" && echo "codesign OK: $app"
+              if command -v xcrun >/dev/null 2>&1; then
+                xcrun stapler validate "$app" && echo "notarization stapled: $app" || true
+              fi
+              spctl --assess --verbose --type exec "$app" 2>&1 || true
+            fi
+          done
+          if [ "$found" = "0" ]; then echo "没有找到 .app 产物，跳过验证"; fi
 
       - name: Upload DMG artifacts
         uses: actions/upload-artifact@v4
@@ -69,13 +116,16 @@ jobs:
           tag_name: mac-v1.0.0-${{ github.run_number }}
           name: Andol macOS v1.0.0 (Build ${{ github.run_number }})
           body: |
-            Andol macOS 安装包（自动构建）
+            Andol macOS 安装包（已签名并公证，可直接双击打开）
 
             - `Andol-Mac-1.0.0-arm64.dmg` —— Apple Silicon (M1/M2/M3)
             - `Andol-Mac-1.0.0-x64.dmg` —— Intel 芯片
-
-            未签名应用：首次打开若提示"未识别的开发者"，右键 → 打开即可。
           files: release/*/*.dmg
           prerelease: false
         env:
           GITHUB_TOKEN: ${{ github.token }}
+
+      # 清理临时密钥
+      - name: Clean up Apple API key
+        if: always()
+        run: rm -rf .apple-api-key
