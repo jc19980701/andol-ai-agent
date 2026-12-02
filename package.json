@@ -1,7 +1,7 @@
 {
   "name": "andol-ai-agent",
   "private": true,
-  "version": "2.1.3",
+  "version": "1.0.0",
   "description": "Andol - AI 桌面助手",
   "type": "module",
   "main": "dist-electron/index.js",
