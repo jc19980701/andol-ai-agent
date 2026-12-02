@@ -37,6 +37,11 @@ async function init() {
   } else {
     installPath = info.defaultInstallDir
     $('installPath').value = installPath
+    const running = await api.checkRunningApp(installPath)
+    if (running.running) {
+      $('pathHint').textContent = '⚠ 检测到 Andol 正在运行，请先关闭它'
+      $('pathHint').style.color = '#e74c3c'
+    }
   }
 
   bindEvents()
@@ -54,14 +59,27 @@ function bindEvents() {
       installPath = dir
       $('installPath').value = dir
       const check = await api.checkDir(dir)
-      $('pathHint').textContent = check.empty
-        ? '✓ 目录为空，可以安装'
-        : '⚠ 目录非空，文件将被覆盖'
-      $('pathHint').style.color = check.empty ? '#00A898' : '#e6a23c'
+      const running = await api.checkRunningApp(dir)
+      if (running.running) {
+        $('pathHint').textContent = '⚠ 检测到 Andol 正在运行，请先关闭它'
+        $('pathHint').style.color = '#e74c3c'
+      } else {
+        $('pathHint').textContent = check.empty
+          ? '✓ 目录为空，可以安装'
+          : '⚠ 目录非空，文件将被覆盖'
+        $('pathHint').style.color = check.empty ? '#00A898' : '#e6a23c'
+      }
     }
   }
   $('btnBackPath').onclick = () => showPage('installFlow', 'welcome')
   $('btnInstallNext').onclick = async () => {
+    // 先检测目标目录是否有正在运行的 Andol，避免复制时文件被占用
+    const running = await api.checkRunningApp(installPath)
+    if (running.running) {
+      $('pathHint').textContent = '⚠ 检测到 Andol 正在运行，请先关闭它再安装'
+      $('pathHint').style.color = '#e74c3c'
+      return
+    }
     showPage('installFlow', 'installing')
     $('installStatus').textContent = '正在复制应用文件...'
     $('progressFill').style.width = '30%'

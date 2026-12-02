@@ -58,6 +58,21 @@ ipcMain.handle('get-info', () => ({
   defaultInstallDir: path.join(process.env.LOCALAPPDATA || 'C:\\', 'Programs', APP_NAME),
 }))
 
+// 检查目标目录中是否有正在运行的程序（占用文件会导致复制失败）
+ipcMain.handle('check-running-app', async (event, dir) => {
+  try {
+    const ps = `Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '${dir}*' } | Select-Object -ExpandProperty Id`
+    const out = execFileSync('powershell', ['-NoProfile', '-Command', ps], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    })
+    const pids = out.split(/\r?\n/).map((s) => s.trim()).filter(Boolean)
+    return { running: pids.length > 0, pids }
+  } catch (e) {
+    return { running: false, pids: [] }
+  }
+})
+
 // 选择安装目录
 ipcMain.handle('select-dir', async () => {
   const result = await dialog.showOpenDialog(mainWindow, {
@@ -92,6 +107,24 @@ function getAppSource() {
   return null
 }
 
+// 复制单个文件，遇到文件被占用时重试
+function copyFileWithRetry(src, dst, retries = 5) {
+  for (let i = 0; i < retries; i++) {
+    try {
+      fs.copyFileSync(src, dst)
+      return
+    } catch (e) {
+      if ((e.code === 'EBUSY' || e.code === 'EPERM') && i < retries - 1) {
+        const wait = 400 * (i + 1)
+        const until = Date.now() + wait
+        while (Date.now() < until) {} // 短暂等待
+        continue
+      }
+      throw e
+    }
+  }
+}
+
 // 复制目录
 function copyDir(src, dst, onProgress) {
   if (!fs.existsSync(dst)) fs.mkdirSync(dst, { recursive: true })
@@ -103,7 +136,7 @@ function copyDir(src, dst, onProgress) {
     if (entry.isDirectory()) {
       copyDir(s, d, onProgress)
     } else {
-      fs.copyFileSync(s, d)
+      copyFileWithRetry(s, d)
       done++
       if (onProgress && done % 10 === 0) onProgress(done)
     }
