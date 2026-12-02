@@ -96,16 +96,19 @@ Read-Host "按回车退出"
 
 README = f'''# Andol {version} 卸载说明
 
-本目录提供独立的卸载助手脚本，用于卸载已安装的 Andol。
+本目录提供独立的卸载程序，用于卸载已安装的 Andol。
 
-## 使用方法
+## 使用方法（推荐）
 
-1. 找到 `Uninstall-Andol.ps1`
-2. 右键 -> "使用 PowerShell 运行"
-   - 若提示执行策略限制，在 PowerShell 中执行：
-     `powershell -ExecutionPolicy Bypass -File Uninstall-Andol.ps1`
-3. 脚本会自动查找 Andol 的安装记录并调用卸载程序
-4. 按提示确认即可
+1. 双击 `Uninstall-Andol.exe`
+2. 在弹出的确认框点"是"
+3. 程序会自动查找 Andol 的安装记录并调用卸载程序完成卸载
+
+## 备用方式
+
+如果 exe 无法运行，可用 `Uninstall-Andol.ps1`：
+- 右键 -> "使用 PowerShell 运行"
+- 或执行：`powershell -ExecutionPolicy Bypass -File Uninstall-Andol.ps1`
 
 ## 其他卸载方式
 

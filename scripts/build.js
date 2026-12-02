@@ -39,14 +39,35 @@ if (existsSync(srcExe)) {
   console.log(`\n[build] 安装包: release/${version}/${exeName}`)
 }
 
+// 生成卸载助手 exe（NSIS 编译）与说明文件
+const uninstallExe = path.join(standardDir, 'Uninstall-Andol.exe')
+const makensis = path.join(
+  process.env.LOCALAPPDATA || '',
+  'electron-builder/Cache/nsis/nsis-3.0.4.1/Bin/makensis.exe',
+)
+if (existsSync(makensis)) {
+  const compiled = spawnSync(
+    makensis,
+    ['/INPUTCHARSET', 'UTF8', `/DUNINST_OUT=${uninstallExe}`, 'build/uninstaller.nsi'],
+    { cwd: root, stdio: 'inherit', shell: true },
+  )
+  if (compiled.status === 0 && existsSync(uninstallExe)) {
+    console.log(`[build] 卸载程序: release/${version}/Uninstall-Andol.exe`)
+  } else {
+    console.warn('[build] 卸载 exe 编译失败（可手动运行 makensis 编译）')
+  }
+} else {
+  console.warn('[build] 未找到 NSIS 编译器，跳过卸载 exe 生成')
+}
+
 const uninstaller = spawnSync('python', ['scripts/make-uninstaller.py'], {
   cwd: root,
   stdio: 'inherit',
   shell: true,
 })
 if (uninstaller.status === 0) {
-  console.log('[build] 卸载脚本已生成到发布目录')
+  console.log('[build] 卸载说明已生成到发布目录')
 } else {
-  console.warn('[build] 卸载脚本生成失败（不影响安装包）')
+  console.warn('[build] 卸载说明生成失败（不影响安装包）')
 }
 console.log(`[build] 本次构建目录: ${outDir}`)
