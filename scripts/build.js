@@ -38,4 +38,15 @@ if (existsSync(srcExe)) {
   if (existsSync(blockMap)) copyFileSync(blockMap, path.join(standardDir, `${exeName}.blockmap`))
   console.log(`\n[build] 安装包: release/${version}/${exeName}`)
 }
+
+const uninstaller = spawnSync('python', ['scripts/make-uninstaller.py'], {
+  cwd: root,
+  stdio: 'inherit',
+  shell: true,
+})
+if (uninstaller.status === 0) {
+  console.log('[build] 卸载脚本已生成到发布目录')
+} else {
+  console.warn('[build] 卸载脚本生成失败（不影响安装包）')
+}
 console.log(`[build] 本次构建目录: ${outDir}`)

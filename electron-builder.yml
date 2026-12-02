@@ -40,11 +40,15 @@ nsis:
   deleteAppDataOnUninstall: false
   installerIcon: build/icons/icon.ico
   uninstallerIcon: build/icons/icon.ico
-  installerHeaderIcon: build/icons/icon.ico
+  installerHeader: build/installerHeader.bmp
+  installerSidebar: build/installerSidebar.bmp
+  uninstallerSidebar: build/uninstallerSidebar.bmp
+  uninstallDisplayName: "Andol ${version}"
   license: build/installer/license.txt
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: Andol
+  include: build/installer.nsh
 
 linux:
   target:
