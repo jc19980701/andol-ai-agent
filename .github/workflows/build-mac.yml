@@ -37,14 +37,20 @@ jobs:
       - name: Build macOS DMG (both architectures)
         if: ${{ github.event.inputs.arch == 'both' || github.event_name == 'push' }}
         run: npm run build:mac
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build macOS DMG (x64 only)
         if: ${{ github.event.inputs.arch == 'x64' }}
         run: npm run build:mac -- --x64
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build macOS DMG (arm64 only)
         if: ${{ github.event.inputs.arch == 'arm64' }}
         run: npm run build:mac -- --arm64
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload DMG artifacts
         uses: actions/upload-artifact@v4
