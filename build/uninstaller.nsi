@@ -1,10 +1,12 @@
-; Andol 独立卸载程序
-; 编译后生成 Uninstall-Andol.exe，双击即可卸载已安装的 Andol
-; 输出路径可通过 /DUNINST_OUT=路径 覆盖，默认输出到脚本所在目录
+; Andol Standalone Uninstaller
+; Double-click to uninstall the installed Andol application.
+; Output path: /DUNINST_OUT=path (default: script directory)
+; NOTE: Use English only in UI strings - NSIS ANSI build cannot display Chinese.
 
 !include "LogicLib.nsh"
 
-Name "Andol 卸载助手"
+Name "Andol"
+Caption "Andol Uninstaller"
 !ifndef UNINST_OUT
   !define UNINST_OUT "Uninstall-Andol.exe"
 !endif
@@ -12,71 +14,69 @@ OutFile "${UNINST_OUT}"
 RequestExecutionLevel user
 SilentInstall silent
 
-; 图标
-!define MUI_ICON "${__FILEDIR__}\icons\icon.ico"
-
 Var UninstallString
-var KeyName
 
-; 遍历注册表卸载项，按 DisplayName 查找 Andol
-!macro FindAndolIn keyRoot
+; Scan a registry view for an Andol uninstall entry
+; tag must be unique per invocation (labels are global in a section)
+!macro FindAndolIn keyRoot tag
   StrCpy $R0 0
-  loop_${keyRoot}:
+  loop_${tag}:
     EnumRegKey $R1 ${keyRoot} "Software\Microsoft\Windows\CurrentVersion\Uninstall" $R0
-    StrCmp $R1 "" done_${keyRoot}
+    StrCmp $R1 "" done_${tag}
     ReadRegStr $R2 ${keyRoot} "Software\Microsoft\Windows\CurrentVersion\Uninstall\$R1" "DisplayName"
-    StrCmp $R2 "Andol" found_${keyRoot}
-    StrCmp $R2 "Andol 1.0.0" found_${keyRoot}
-    ; 模糊匹配：DisplayName 以 Andol 开头
     StrCpy $R3 $R2 5
-    StrCmp $R3 "Andol" found_${keyRoot}
+    StrCmp $R3 "Andol" found_${tag}
     IntOp $R0 $R0 + 1
-    Goto loop_${keyRoot}
+    Goto loop_${tag}
 
-  found_${keyRoot}:
-    StrCpy $KeyName "$R1"
+  found_${tag}:
     ReadRegStr $UninstallString ${keyRoot} "Software\Microsoft\Windows\CurrentVersion\Uninstall\$R1" "UninstallString"
-    Goto done_${keyRoot}
+    Goto done_${tag}
 
-  done_${keyRoot}:
+  done_${tag}:
 !macroend
 
-Section "卸载 Andol"
+Section "Uninstall Andol"
   StrCpy $UninstallString ""
 
-  ; 依次查找 HKCU、HKLM
-  !insertmacro FindAndolIn HKCU
+  ; This exe is 32-bit; on 64-bit Windows the HKLM\Software key is redirected
+  ; to WOW6432Node unless we explicitly set the 64-bit registry view.
+  SetRegView 64
+  !insertmacro FindAndolIn HKCU hkcu64
   ${If} $UninstallString == ""
-    !insertmacro FindAndolIn HKLM
+    !insertmacro FindAndolIn HKLM hklm64
+  ${EndIf}
+  SetRegView 32
+  ${If} $UninstallString == ""
+    !insertmacro FindAndolIn HKCU hkcu32
+  ${EndIf}
+  ${If} $UninstallString == ""
+    !insertmacro FindAndolIn HKLM hklm32
   ${EndIf}
 
   ${If} $UninstallString == ""
-    MessageBox MB_OK|MB_ICONINFORMATION "未找到 Andol 的安装记录。$\n$\n可能应用尚未安装，或已被卸载。"
+    MessageBox MB_OK|MB_ICONINFORMATION "Andol installation not found.$\n$\nIt may not be installed, or has already been removed."
     Quit
   ${EndIf}
 
-  MessageBox MB_YESNO|MB_ICONQUESTION "确定要卸载 Andol 吗？" IDYES doUninstall
+  MessageBox MB_YESNO|MB_ICONQUESTION "Are you sure you want to uninstall Andol?" IDYES doUninstall
   Quit
 
   doUninstall:
-  ; UninstallString 形如 "C:\path\Uninstall Andol.exe" /S=xxxx
-  ; 提取引号内的 exe 路径
+  ; UninstallString format: "C:\path\Uninstall Andol.exe" /allusers
+  ; Extract the exe path inside the quotes, keep the original arguments
   StrCpy $R0 $UninstallString 1
   StrCmp $R0 '"' quoted exeNoQuotes
   quoted:
-    ; 有引号：取第一个引号内的内容
     StrCpy $R0 $UninstallString "" 1
-    StrCpy $R0 $R0 -1
-    ; 找第二个引号位置
     Push $R0
     Push '"'
-    Call GetFirstIndexOf
+    Call GetQuoteIndex
     Pop $R1
     StrCpy $R0 $R0 $R1
     StrCpy $UninstallString '"$R0"'
     Goto execIt
   exeNoQuotes:
-    ; 无引号：取第一段（到空格为止）
     StrCpy $R1 0
     findSpace:
       StrCpy $R0 $UninstallString 1 $R1
@@ -90,17 +90,16 @@ Section "卸载 Andol"
     noMoreSpace:
 
   execIt:
-  ; 直接使用注册表中的 UninstallString（它已包含正确的静默参数）
   ExecWait '$UninstallString'
 
-  MessageBox MB_OK|MB_ICONINFORMATION "Andol 卸载程序已执行完毕。"
+  MessageBox MB_OK|MB_ICONINFORMATION "Andol uninstaller has finished."
 SectionEnd
 
-; 查找字符在字符串中的位置
-Function GetFirstIndexOf
-  Exch $R1 ; 搜索字符
+; Find index of a character in a string (stack: string, char -> index)
+Function GetQuoteIndex
+  Exch $R1
   Exch
-  Exch $R0 ; 字符串
+  Exch $R0
   Push $R2
   Push $R3
   StrCpy $R2 0
