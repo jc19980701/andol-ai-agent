@@ -1,3 +1,40 @@
+<template>
+  <div class="page">
+    <header class="page-header">
+      <div>
+        <h1>资料库</h1>
+        <p>管理让 Andol 可引用的文档与资料</p>
+      </div>
+      <button class="primary-btn" @click="fileInput?.click()">+ 上传资料</button>
+      <input ref="fileInput" type="file" multiple hidden @change="upload" />
+    </header>
+
+    <div class="library-card">
+      <div class="summary">
+        <div><strong>{{ files.length }}</strong><span>全部资料</span></div>
+        <div><strong>3</strong><span>本周新增</span></div>
+        <div><strong>128 MB</strong><span>已用空间</span></div>
+      </div>
+    </div>
+
+    <div class="list-head">
+      <h2>全部文件</h2>
+      <input v-model="keyword" class="search" placeholder="搜索资料" />
+    </div>
+
+    <div class="file-list">
+      <div v-for="file in filtered" :key="file.name" class="file-row">
+        <div class="file-icon" :class="file.type">{{ file.type.slice(0, 1) }}</div>
+        <div class="file-name">{{ file.name }}</div>
+        <div class="file-type">{{ file.type }}</div>
+        <div class="file-size">{{ file.size }}</div>
+        <div class="file-date">{{ file.date }}</div>
+        <button class="more" title="删除" @click="remove(file.name)">×</button>
+      </div>
+    </div>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useStorageRef } from '../../composables/useStorageRef'
@@ -42,43 +79,6 @@ function remove(name: string) {
   toast.show('已删除资料')
 }
 </script>
-
-<template>
-  <div class="page">
-    <header class="page-header">
-      <div>
-        <h1>资料库</h1>
-        <p>管理让 Andol 可引用的文档与资料</p>
-      </div>
-      <button class="primary-btn" @click="fileInput?.click()">+ 上传资料</button>
-      <input ref="fileInput" type="file" multiple hidden @change="upload" />
-    </header>
-
-    <div class="library-card">
-      <div class="summary">
-        <div><strong>{{ files.length }}</strong><span>全部资料</span></div>
-        <div><strong>3</strong><span>本周新增</span></div>
-        <div><strong>128 MB</strong><span>已用空间</span></div>
-      </div>
-    </div>
-
-    <div class="list-head">
-      <h2>全部文件</h2>
-      <input v-model="keyword" class="search" placeholder="搜索资料" />
-    </div>
-
-    <div class="file-list">
-      <div v-for="file in filtered" :key="file.name" class="file-row">
-        <div class="file-icon" :class="file.type">{{ file.type.slice(0, 1) }}</div>
-        <div class="file-name">{{ file.name }}</div>
-        <div class="file-type">{{ file.type }}</div>
-        <div class="file-size">{{ file.size }}</div>
-        <div class="file-date">{{ file.date }}</div>
-        <button class="more" title="删除" @click="remove(file.name)">×</button>
-      </div>
-    </div>
-  </div>
-</template>
 
 <style lang="scss" scoped>
 .page {

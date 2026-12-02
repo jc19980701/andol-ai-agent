@@ -1,125 +1,3 @@
-<script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { useToast } from '../../composables/useToast'
-
-const router = useRouter()
-const toast = useToast()
-
-// 设计稿 1020:42212 的 4 张技能卡片，数据逐项对应图层文字节点
-interface Skill {
-  icon: string
-  title: string
-  desc: string
-  detail: string
-  badgeBg: string
-  badgeColor: string
-}
-const skills: Skill[] = [
-  {
-    icon: '安',
-    title: '安全隐患识别',
-    desc: '基于图像识别与安全隐患知识库，上传现场照片即可自动识别隐患类型并给出整改建议',
-    detail: '基于图像识别与安全隐患知识库，上传现场照片或作业场景描述即可自动排查消防、用电、高处作业、特种设备等常见隐患，逐项标注位置、评定风险等级并给出整改建议。',
-    badgeBg: '#ffe3e3',
-    badgeColor: '#df3934',
-  },
-  {
-    icon: '隐',
-    title: '隐患依据匹配',
-    desc: '内置《安全生产法》《消防法》及GB系列国家标准，智能匹配隐患对应的法规依据条款',
-    detail: '内置《安全生产法》《消防法》及GB系列国家标准，智能匹配隐患对应的法规依据条款，自动定位到具体章节与条文编号，生成可直接引用的合规依据清单，帮助管理人员快速完成法规符合性核查与整改闭环。',
-    badgeBg: '#ffe3e3',
-    badgeColor: '#df3934',
-  },
-  {
-    icon: '应',
-    title: '应急预案生成',
-    desc: '依据GB/T 29639应急预案编制导则，快速生成结构完整的专项应急预案文档',
-    detail: '依据GB/T 29639应急预案编制导则，结合企业组织架构、危险源分布与历史事故案例，快速生成结构完整的专项应急预案文档，涵盖应急组织及职责、预警分级、响应程序、处置措施与后期处理等核心章节。',
-    badgeBg: '#ffe0ec',
-    badgeColor: '#d53a6d',
-  },
-  {
-    icon: '责',
-    title: '责任倒查推演',
-    desc: '基于事故时间线还原与责任链条推演，自动分析事故责任并生成倒查分析报告',
-    detail: '基于事故时间线还原与责任链条推演，自动梳理事故发生前的关键节点与相关人员操作，分析各岗位履职情况与因果关联，生成责任划分建议与倒查分析报告，为事故调查与管理改进提供依据。',
-    badgeBg: '#dce4ff',
-    badgeColor: '#4d61ea',
-  },
-]
-
-const keyword = ref('')
-const searchFocused = ref(false)
-const addOpen = ref(false)
-
-// 技能说明弹窗：点击卡片打开，居中显示，背景模糊；描述可展开/收起
-const detailSkill = ref<Skill | null>(null)
-const detailExpanded = ref(false)
-function openDetail(skill: Skill) {
-  detailSkill.value = skill
-  detailExpanded.value = false
-}
-function closeDetail() {
-  detailSkill.value = null
-}
-
-const filtered = () => {
-  const q = keyword.value.trim()
-  return q ? skills.filter((s) => s.title.includes(q) || s.desc.includes(q)) : skills
-}
-
-function onDocClick(e: MouseEvent) {
-  const target = e.target as HTMLElement
-  if (!target.closest('.add-anchor')) addOpen.value = false
-}
-onMounted(() => document.addEventListener('click', onDocClick))
-onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
-
-// 上传技能弹窗（设计稿 1079:26704）
-const uploadOpen = ref(false)
-const uploadDragging = ref(false)
-const uploadFileName = ref('')
-const fileInput = ref<HTMLInputElement | null>(null)
-function openUpload() {
-  addOpen.value = false
-  detailSkill.value = null
-  uploadFileName.value = ''
-  uploadDragging.value = false
-  uploadOpen.value = true
-}
-function closeUpload() {
-  uploadOpen.value = false
-}
-function pickUploadFile() {
-  fileInput.value?.click()
-}
-function acceptUploadFile(file?: File) {
-  if (!file) return
-  uploadFileName.value = file.name
-  toast.show(`已选择 ${file.name}`)
-}
-function onUploadFileChange(e: Event) {
-  const input = e.target as HTMLInputElement
-  acceptUploadFile(input.files?.[0])
-  // 允许重复选择同一文件
-  input.value = ''
-}
-function onUploadDrop(e: DragEvent) {
-  e.preventDefault()
-  uploadDragging.value = false
-  acceptUploadFile(e.dataTransfer?.files?.[0])
-}
-function createSkill() {
-  addOpen.value = false
-  toast.show('创建技能')
-}
-function useSkill(skill: Skill) {
-  router.push({ path: '/chat', query: { skill: skill.title } })
-}
-</script>
-
 <template>
   <div class="skills-page">
     <!-- 标题：设计稿 left312 top28（主区起点 x=280 → 相对 32），18px/700/24px -->
@@ -266,6 +144,128 @@ function useSkill(skill: Skill) {
     </div>
   </div>
 </template>
+
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useToast } from '../../composables/useToast'
+
+const router = useRouter()
+const toast = useToast()
+
+// 设计稿 1020:42212 的 4 张技能卡片，数据逐项对应图层文字节点
+interface Skill {
+  icon: string
+  title: string
+  desc: string
+  detail: string
+  badgeBg: string
+  badgeColor: string
+}
+const skills: Skill[] = [
+  {
+    icon: '安',
+    title: '安全隐患识别',
+    desc: '基于图像识别与安全隐患知识库，上传现场照片即可自动识别隐患类型并给出整改建议',
+    detail: '基于图像识别与安全隐患知识库，上传现场照片或作业场景描述即可自动排查消防、用电、高处作业、特种设备等常见隐患，逐项标注位置、评定风险等级并给出整改建议。',
+    badgeBg: '#ffe3e3',
+    badgeColor: '#df3934',
+  },
+  {
+    icon: '隐',
+    title: '隐患依据匹配',
+    desc: '内置《安全生产法》《消防法》及GB系列国家标准，智能匹配隐患对应的法规依据条款',
+    detail: '内置《安全生产法》《消防法》及GB系列国家标准，智能匹配隐患对应的法规依据条款，自动定位到具体章节与条文编号，生成可直接引用的合规依据清单，帮助管理人员快速完成法规符合性核查与整改闭环。',
+    badgeBg: '#ffe3e3',
+    badgeColor: '#df3934',
+  },
+  {
+    icon: '应',
+    title: '应急预案生成',
+    desc: '依据GB/T 29639应急预案编制导则，快速生成结构完整的专项应急预案文档',
+    detail: '依据GB/T 29639应急预案编制导则，结合企业组织架构、危险源分布与历史事故案例，快速生成结构完整的专项应急预案文档，涵盖应急组织及职责、预警分级、响应程序、处置措施与后期处理等核心章节。',
+    badgeBg: '#ffe0ec',
+    badgeColor: '#d53a6d',
+  },
+  {
+    icon: '责',
+    title: '责任倒查推演',
+    desc: '基于事故时间线还原与责任链条推演，自动分析事故责任并生成倒查分析报告',
+    detail: '基于事故时间线还原与责任链条推演，自动梳理事故发生前的关键节点与相关人员操作，分析各岗位履职情况与因果关联，生成责任划分建议与倒查分析报告，为事故调查与管理改进提供依据。',
+    badgeBg: '#dce4ff',
+    badgeColor: '#4d61ea',
+  },
+]
+
+const keyword = ref('')
+const searchFocused = ref(false)
+const addOpen = ref(false)
+
+// 技能说明弹窗：点击卡片打开，居中显示，背景模糊；描述可展开/收起
+const detailSkill = ref<Skill | null>(null)
+const detailExpanded = ref(false)
+function openDetail(skill: Skill) {
+  detailSkill.value = skill
+  detailExpanded.value = false
+}
+function closeDetail() {
+  detailSkill.value = null
+}
+
+const filtered = () => {
+  const q = keyword.value.trim()
+  return q ? skills.filter((s) => s.title.includes(q) || s.desc.includes(q)) : skills
+}
+
+function onDocClick(e: MouseEvent) {
+  const target = e.target as HTMLElement
+  if (!target.closest('.add-anchor')) addOpen.value = false
+}
+onMounted(() => document.addEventListener('click', onDocClick))
+onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
+
+// 上传技能弹窗（设计稿 1079:26704）
+const uploadOpen = ref(false)
+const uploadDragging = ref(false)
+const uploadFileName = ref('')
+const fileInput = ref<HTMLInputElement | null>(null)
+function openUpload() {
+  addOpen.value = false
+  detailSkill.value = null
+  uploadFileName.value = ''
+  uploadDragging.value = false
+  uploadOpen.value = true
+}
+function closeUpload() {
+  uploadOpen.value = false
+}
+function pickUploadFile() {
+  fileInput.value?.click()
+}
+function acceptUploadFile(file?: File) {
+  if (!file) return
+  uploadFileName.value = file.name
+  toast.show(`已选择 ${file.name}`)
+}
+function onUploadFileChange(e: Event) {
+  const input = e.target as HTMLInputElement
+  acceptUploadFile(input.files?.[0])
+  // 允许重复选择同一文件
+  input.value = ''
+}
+function onUploadDrop(e: DragEvent) {
+  e.preventDefault()
+  uploadDragging.value = false
+  acceptUploadFile(e.dataTransfer?.files?.[0])
+}
+function createSkill() {
+  addOpen.value = false
+  toast.show('创建技能')
+}
+function useSkill(skill: Skill) {
+  router.push({ path: '/chat', query: { skill: skill.title } })
+}
+</script>
 
 <style lang="scss" scoped>
 /* 设计稿 1020:42212：页面主区从侧边栏 x=280 之后开始，字体统一 Source Han Sans */

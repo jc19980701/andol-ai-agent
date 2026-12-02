@@ -1,95 +1,3 @@
-<script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
-import { RouterView, useRoute, useRouter } from 'vue-router'
-import { useChatStore } from './stores'
-import { useToast } from './composables/useToast'
-import { useUpdater } from './composables/useUpdater'
-import ProfileMenu from './components/ProfileMenu.vue'
-
-const route = useRoute()
-const router = useRouter()
-const chatStore = useChatStore()
-const toast = useToast()
-useUpdater()
-
-const sidebarCollapsed = ref(false)
-const searchOpen = ref(false)
-const searchQuery = ref('')
-const searchInput = ref<HTMLInputElement | null>(null)
-const profileOpen = ref(false)
-const userName = '陈屿'
-
-// 设计稿原生图标（提取自 MasterGo 组件内部矢量图层）
-const menuItems = [
-  { label: '新建任务', path: '/chat', action: 'new', icon: './icons/real-menu-new.svg' },
-  { label: '技能', path: '/skills', icon: './icons/real-menu-skill.svg' },
-  { label: '连接器', path: '/connector', icon: './icons/real-menu-connect.svg' },
-]
-
-// 与设计稿「最近」列表完全一致的 3 个会话
-const seedSessions = ['客户反馈数据分析', '将PDF转为Word格式', '咨询交通事故处理流程']
-
-onMounted(() => {
-  if (chatStore.sessions.length === 0) {
-    // createSession 用 unshift：reverse 遍历让 seedSessions[0]（最新）最终排在最前
-    ;[...seedSessions].reverse().forEach((title) => {
-      const session = chatStore.createSession(title)
-      // 时间精确对应设计稿：2小时前 / 1天前 / 7天前
-      const pos = seedSessions.indexOf(title)
-      const hours = pos === 0 ? 2 : pos === 1 ? 24 : 168
-      session.updatedAt = Date.now() - hours * 3600_000
-    })
-    chatStore.selectSession(chatStore.sessions[0].id)
-  }
-})
-
-function timeLabel(ts: number) {
-  const minutes = Math.max(1, Math.round((Date.now() - ts) / 60_000))
-  if (minutes < 60) return `${minutes}分钟前`
-  const hours = Math.round(minutes / 60)
-  if (hours < 24) return `${hours}小时前`
-  return `${Math.round(hours / 24)}天前`
-}
-
-// 设计稿固定展示 3 条会话，无「查看更多」入口
-const visibleSessions = computed(() => chatStore.sessions.slice(0, 3))
-
-function go(item: (typeof menuItems)[number]) {
-  if (item.action === 'new') {
-    chatStore.createSession('新对话')
-  }
-  router.push(item.path)
-}
-
-function openSession(id: string) {
-  chatStore.selectSession(id)
-  router.push('/chat')
-}
-
-const searchResults = computed(() => {
-  const q = searchQuery.value.trim().toLowerCase()
-  if (!q) return chatStore.sessions.slice(0, 8)
-  return chatStore.sessions.filter((s) => s.title.toLowerCase().includes(q))
-})
-
-async function openSearch() {
-  searchOpen.value = true
-  await nextTick()
-  searchInput.value?.focus()
-}
-
-function pickSearchResult(id: string) {
-  openSession(id)
-  searchOpen.value = false
-  searchQuery.value = ''
-}
-
-function handleLogout() {
-  profileOpen.value = false
-  toast.show('已退出登录')
-}
-</script>
-
 <template>
   <div class="app-shell" :class="{ 'sidebar-hidden': sidebarCollapsed }">
     <aside class="sidebar">
@@ -198,6 +106,98 @@ function handleLogout() {
     </div>
   </div>
 </template>
+
+<script setup lang="ts">
+import { computed, nextTick, onMounted, ref } from 'vue'
+import { RouterView, useRoute, useRouter } from 'vue-router'
+import { useChatStore } from './stores'
+import { useToast } from './composables/useToast'
+import { useUpdater } from './composables/useUpdater'
+import ProfileMenu from './components/ProfileMenu.vue'
+
+const route = useRoute()
+const router = useRouter()
+const chatStore = useChatStore()
+const toast = useToast()
+useUpdater()
+
+const sidebarCollapsed = ref(false)
+const searchOpen = ref(false)
+const searchQuery = ref('')
+const searchInput = ref<HTMLInputElement | null>(null)
+const profileOpen = ref(false)
+const userName = '陈屿'
+
+// 设计稿原生图标（提取自 MasterGo 组件内部矢量图层）
+const menuItems = [
+  { label: '新建任务', path: '/chat', action: 'new', icon: './icons/real-menu-new.svg' },
+  { label: '技能', path: '/skills', icon: './icons/real-menu-skill.svg' },
+  { label: '连接器', path: '/connector', icon: './icons/real-menu-connect.svg' },
+]
+
+// 与设计稿「最近」列表完全一致的 3 个会话
+const seedSessions = ['客户反馈数据分析', '将PDF转为Word格式', '咨询交通事故处理流程']
+
+onMounted(() => {
+  if (chatStore.sessions.length === 0) {
+    // createSession 用 unshift：reverse 遍历让 seedSessions[0]（最新）最终排在最前
+    ;[...seedSessions].reverse().forEach((title) => {
+      const session = chatStore.createSession(title)
+      // 时间精确对应设计稿：2小时前 / 1天前 / 7天前
+      const pos = seedSessions.indexOf(title)
+      const hours = pos === 0 ? 2 : pos === 1 ? 24 : 168
+      session.updatedAt = Date.now() - hours * 3600_000
+    })
+    chatStore.selectSession(chatStore.sessions[0].id)
+  }
+})
+
+function timeLabel(ts: number) {
+  const minutes = Math.max(1, Math.round((Date.now() - ts) / 60_000))
+  if (minutes < 60) return `${minutes}分钟前`
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return `${hours}小时前`
+  return `${Math.round(hours / 24)}天前`
+}
+
+// 设计稿固定展示 3 条会话，无「查看更多」入口
+const visibleSessions = computed(() => chatStore.sessions.slice(0, 3))
+
+function go(item: (typeof menuItems)[number]) {
+  if (item.action === 'new') {
+    chatStore.createSession('新对话')
+  }
+  router.push(item.path)
+}
+
+function openSession(id: string) {
+  chatStore.selectSession(id)
+  router.push('/chat')
+}
+
+const searchResults = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  if (!q) return chatStore.sessions.slice(0, 8)
+  return chatStore.sessions.filter((s) => s.title.toLowerCase().includes(q))
+})
+
+async function openSearch() {
+  searchOpen.value = true
+  await nextTick()
+  searchInput.value?.focus()
+}
+
+function pickSearchResult(id: string) {
+  openSession(id)
+  searchOpen.value = false
+  searchQuery.value = ''
+}
+
+function handleLogout() {
+  profileOpen.value = false
+  toast.show('已退出登录')
+}
+</script>
 
 <style lang="scss" scoped>
 .app-shell {

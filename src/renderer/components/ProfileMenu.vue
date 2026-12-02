@@ -1,58 +1,3 @@
-<script setup lang="ts">
-import { computed, ref } from 'vue'
-import { useSettingStore } from '../stores'
-import { fontSizeOptions, themeOptions } from '../constants/theme'
-import { useToast } from '../composables/useToast'
-import { useUpdater } from '../composables/useUpdater'
-
-defineProps<{
-  userName: string
-}>()
-
-const emit = defineEmits<{
-  (e: 'close'): void
-  (e: 'logout'): void
-}>()
-
-const settingStore = useSettingStore()
-const toast = useToast()
-const updater = useUpdater()
-
-type Panel = 'root' | 'settings' | 'appearance' | 'update' | 'logout'
-
-const panel = ref<Panel>('root')
-
-const updateStatusText = computed(() => {
-  const { status, latestVersion, error } = updater.state.value
-  if (error) return `更新失败：${error}`
-  switch (status) {
-    case 'checking':
-      return '正在检查更新…'
-    case 'available':
-      return `发现新版本 ${latestVersion}`
-    case 'up-to-date':
-      return '当前已是最新版本'
-    case 'downloading':
-      return `正在下载更新 ${updater.state.value.progress}%`
-    case 'downloaded':
-      return '更新包已下载完成'
-    case 'installing':
-      return '正在安装更新…'
-    default:
-      return '尚未检查更新'
-  }
-})
-
-function toggleTop() {
-  window.api?.send('window:toggle-top')
-  toast.show('窗口置顶状态已切换')
-}
-
-function confirmLogout() {
-  emit('logout')
-}
-</script>
-
 <template>
   <div class="profile-panel">
     <div class="profile-head">
@@ -229,6 +174,61 @@ function confirmLogout() {
     </div>
   </div>
 </template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useSettingStore } from '../stores'
+import { fontSizeOptions, themeOptions } from '../constants/theme'
+import { useToast } from '../composables/useToast'
+import { useUpdater } from '../composables/useUpdater'
+
+defineProps<{
+  userName: string
+}>()
+
+const emit = defineEmits<{
+  (e: 'close'): void
+  (e: 'logout'): void
+}>()
+
+const settingStore = useSettingStore()
+const toast = useToast()
+const updater = useUpdater()
+
+type Panel = 'root' | 'settings' | 'appearance' | 'update' | 'logout'
+
+const panel = ref<Panel>('root')
+
+const updateStatusText = computed(() => {
+  const { status, latestVersion, error } = updater.state.value
+  if (error) return `更新失败：${error}`
+  switch (status) {
+    case 'checking':
+      return '正在检查更新…'
+    case 'available':
+      return `发现新版本 ${latestVersion}`
+    case 'up-to-date':
+      return '当前已是最新版本'
+    case 'downloading':
+      return `正在下载更新 ${updater.state.value.progress}%`
+    case 'downloaded':
+      return '更新包已下载完成'
+    case 'installing':
+      return '正在安装更新…'
+    default:
+      return '尚未检查更新'
+  }
+})
+
+function toggleTop() {
+  window.api?.send('window:toggle-top')
+  toast.show('窗口置顶状态已切换')
+}
+
+function confirmLogout() {
+  emit('logout')
+}
+</script>
 
 <style lang="scss" scoped>
 .profile-panel {

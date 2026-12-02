@@ -1,3 +1,48 @@
+<template>
+  <div class="page">
+    <header class="page-header">
+      <div>
+        <h1>定时任务</h1>
+        <p>让重复的工作自动运行</p>
+      </div>
+      <button class="primary-btn" @click="showCreate = true">+ 新建任务</button>
+    </header>
+
+    <div class="task-list">
+      <div v-for="task in tasks" :key="task.name" class="task-row">
+        <div class="task-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+            <circle cx="12" cy="13" r="8" />
+            <path d="M12 9v4l2.5 2M9 2h6" />
+          </svg>
+        </div>
+        <div class="task-info">
+          <div class="task-name">{{ task.name }}</div>
+          <div class="task-schedule">{{ task.schedule }}</div>
+        </div>
+        <span class="task-status" :class="{ paused: !task.enabled }">{{ status(task) }}</span>
+        <button class="delete-btn" title="删除" @click="remove(task.name)">×</button>
+        <button class="toggle" :class="{ on: task.enabled }" title="启用/暂停" @click="toggle(task)"><span /></button>
+      </div>
+    </div>
+
+    <div v-if="showCreate" class="modal-backdrop" @click="showCreate = false">
+      <div class="modal" @click.stop>
+        <h2>新建定时任务</h2>
+        <label>任务名称<input v-model="newName" placeholder="例如：每日简报" /></label>
+        <div class="schedule-row">
+          <label>重复<select v-model="newDay"><option v-for="d in days" :key="d">{{ d }}</option></select></label>
+          <label>时间<input v-model="newTime" type="time" /></label>
+        </div>
+        <div class="modal-actions">
+          <button @click="showCreate = false">取消</button>
+          <button class="confirm" @click="createTask">创建</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useStorageRef } from '../../composables/useStorageRef'
@@ -45,51 +90,6 @@ function remove(name: string) {
   toast.show('任务已删除')
 }
 </script>
-
-<template>
-  <div class="page">
-    <header class="page-header">
-      <div>
-        <h1>定时任务</h1>
-        <p>让重复的工作自动运行</p>
-      </div>
-      <button class="primary-btn" @click="showCreate = true">+ 新建任务</button>
-    </header>
-
-    <div class="task-list">
-      <div v-for="task in tasks" :key="task.name" class="task-row">
-        <div class="task-icon">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-            <circle cx="12" cy="13" r="8" />
-            <path d="M12 9v4l2.5 2M9 2h6" />
-          </svg>
-        </div>
-        <div class="task-info">
-          <div class="task-name">{{ task.name }}</div>
-          <div class="task-schedule">{{ task.schedule }}</div>
-        </div>
-        <span class="task-status" :class="{ paused: !task.enabled }">{{ status(task) }}</span>
-        <button class="delete-btn" title="删除" @click="remove(task.name)">×</button>
-        <button class="toggle" :class="{ on: task.enabled }" title="启用/暂停" @click="toggle(task)"><span /></button>
-      </div>
-    </div>
-
-    <div v-if="showCreate" class="modal-backdrop" @click="showCreate = false">
-      <div class="modal" @click.stop>
-        <h2>新建定时任务</h2>
-        <label>任务名称<input v-model="newName" placeholder="例如：每日简报" /></label>
-        <div class="schedule-row">
-          <label>重复<select v-model="newDay"><option v-for="d in days" :key="d">{{ d }}</option></select></label>
-          <label>时间<input v-model="newTime" type="time" /></label>
-        </div>
-        <div class="modal-actions">
-          <button @click="showCreate = false">取消</button>
-          <button class="confirm" @click="createTask">创建</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
 
 <style lang="scss" scoped>
 .page {

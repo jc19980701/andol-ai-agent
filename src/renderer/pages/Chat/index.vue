@@ -1,3 +1,79 @@
+<template>
+  <div class="chat-page">
+    <!-- 空会话：欢迎页 -->
+    <div v-if="chatStore.activeMessages.length === 0" class="welcome-page">
+      <div class="welcome-center">
+        <h1 class="welcome-title">Andol，安途相伴</h1>
+        <div class="quick-actions">
+          <button
+            v-for="action in quickActions"
+            :key="action"
+            class="quick-chip"
+            :class="{ selected: activeAction === action }"
+            @click="useQuickAction(action)"
+          >{{ action }}</button>
+        </div>
+
+        <div class="welcome-card">
+          <ChatComposer ref="composerRef" @send="handleSend" @toast="toast.show" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 有消息：对话页 -->
+    <template v-else>
+      <div ref="messagesContainer" class="messages-area">
+        <div class="messages-list">
+          <div
+            v-for="msg in chatStore.activeMessages"
+            :key="msg.id"
+            class="message"
+            :class="msg.role"
+          >
+            <div v-if="msg.role === 'assistant'" class="assistant-avatar">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7l1.4 3.6L17 12l-3.6 1.4L12 17l-1.4-3.6L7 12l3.6-1.4L12 7z" />
+              </svg>
+            </div>
+            <div class="message-body">
+              <div v-if="msg.role === 'assistant'" class="assistant-name">Andol</div>
+              <div class="message-content">{{ msg.content }}</div>
+              <div v-if="msg.role === 'assistant'" class="message-status">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                已处理 4s
+                <span class="message-actions">
+                  <button title="复制" @click="copyMessage(msg.content)">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+                      <rect x="9" y="9" width="11" height="11" rx="2" />
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                    </svg>
+                  </button>
+                  <button title="重新生成" @click="regenerate(msg.id, msg.sessionId)">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+                      <path d="M20 11a8 8 0 1 0-2.3 6.7" />
+                      <path d="M20 5v6h-6" />
+                    </svg>
+                  </button>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="composer-area">
+        <div class="composer-inner">
+          <ChatComposer ref="composerRef" compact @send="handleSend" @toast="toast.show" />
+          <div class="disclaimer">内容由 AI 生成，请核实重要信息</div>
+        </div>
+      </div>
+    </template>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { nextTick, onMounted, ref, watch } from 'vue'
 import ChatComposer from '../../components/ChatComposer.vue'
@@ -99,82 +175,6 @@ function regenerate(messageId: string, sessionId: string) {
   toast.show('已重新生成回复')
 }
 </script>
-
-<template>
-  <div class="chat-page">
-    <!-- 空会话：欢迎页 -->
-    <div v-if="chatStore.activeMessages.length === 0" class="welcome-page">
-      <div class="welcome-center">
-        <h1 class="welcome-title">Andol，安途相伴</h1>
-        <div class="quick-actions">
-          <button
-            v-for="action in quickActions"
-            :key="action"
-            class="quick-chip"
-            :class="{ selected: activeAction === action }"
-            @click="useQuickAction(action)"
-          >{{ action }}</button>
-        </div>
-
-        <div class="welcome-card">
-          <ChatComposer ref="composerRef" @send="handleSend" @toast="toast.show" />
-        </div>
-      </div>
-    </div>
-
-    <!-- 有消息：对话页 -->
-    <template v-else>
-      <div ref="messagesContainer" class="messages-area">
-        <div class="messages-list">
-          <div
-            v-for="msg in chatStore.activeMessages"
-            :key="msg.id"
-            class="message"
-            :class="msg.role"
-          >
-            <div v-if="msg.role === 'assistant'" class="assistant-avatar">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 7l1.4 3.6L17 12l-3.6 1.4L12 17l-1.4-3.6L7 12l3.6-1.4L12 7z" />
-              </svg>
-            </div>
-            <div class="message-body">
-              <div v-if="msg.role === 'assistant'" class="assistant-name">Andol</div>
-              <div class="message-content">{{ msg.content }}</div>
-              <div v-if="msg.role === 'assistant'" class="message-status">
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-                已处理 4s
-                <span class="message-actions">
-                  <button title="复制" @click="copyMessage(msg.content)">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
-                      <rect x="9" y="9" width="11" height="11" rx="2" />
-                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                    </svg>
-                  </button>
-                  <button title="重新生成" @click="regenerate(msg.id, msg.sessionId)">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
-                      <path d="M20 11a8 8 0 1 0-2.3 6.7" />
-                      <path d="M20 5v6h-6" />
-                    </svg>
-                  </button>
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="composer-area">
-        <div class="composer-inner">
-          <ChatComposer ref="composerRef" compact @send="handleSend" @toast="toast.show" />
-          <div class="disclaimer">内容由 AI 生成，请核实重要信息</div>
-        </div>
-      </div>
-    </template>
-  </div>
-</template>
 
 <style lang="scss" scoped>
 .chat-page {

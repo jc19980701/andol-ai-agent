@@ -1,52 +1,3 @@
-<script setup lang="ts">
-import { computed, ref } from 'vue'
-import { useSettingStore } from '../../stores'
-import { fontSizeOptions, themeOptions } from '../../constants/theme'
-import { useToast } from '../../composables/useToast'
-import { useUpdater } from '../../composables/useUpdater'
-
-const settingStore = useSettingStore()
-const toast = useToast()
-const updater = useUpdater()
-const activeTab = ref('外观')
-const tabs = ['通用', '外观', '模型', '快捷键', '关于']
-
-const updateStatusText = computed(() => {
-  const { status, latestVersion, error } = updater.state.value
-  if (error) return `更新失败：${error}`
-  switch (status) {
-    case 'checking':
-      return '正在检查更新…'
-    case 'available':
-      return `发现新版本 ${latestVersion}`
-    case 'up-to-date':
-      return '当前已是最新版本'
-    case 'downloading':
-      return `正在下载更新 ${updater.state.value.progress}%`
-    case 'downloaded':
-      return '更新包已下载完成'
-    case 'installing':
-      return '正在安装更新…'
-    default:
-      return '尚未检查更新'
-  }
-})
-
-function saveSettings() {
-  toast.show('设置已保存')
-}
-
-function resetSettings() {
-  settingStore.reset()
-  toast.show('已恢复默认设置')
-}
-
-function toggleTop() {
-  window.api?.send('window:toggle-top')
-  toast.show('窗口置顶状态已切换')
-}
-</script>
-
 <template>
   <div class="settings-page">
     <header class="page-header">
@@ -196,6 +147,55 @@ function toggleTop() {
     </div>
   </div>
 </template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useSettingStore } from '../../stores'
+import { fontSizeOptions, themeOptions } from '../../constants/theme'
+import { useToast } from '../../composables/useToast'
+import { useUpdater } from '../../composables/useUpdater'
+
+const settingStore = useSettingStore()
+const toast = useToast()
+const updater = useUpdater()
+const activeTab = ref('外观')
+const tabs = ['通用', '外观', '模型', '快捷键', '关于']
+
+const updateStatusText = computed(() => {
+  const { status, latestVersion, error } = updater.state.value
+  if (error) return `更新失败：${error}`
+  switch (status) {
+    case 'checking':
+      return '正在检查更新…'
+    case 'available':
+      return `发现新版本 ${latestVersion}`
+    case 'up-to-date':
+      return '当前已是最新版本'
+    case 'downloading':
+      return `正在下载更新 ${updater.state.value.progress}%`
+    case 'downloaded':
+      return '更新包已下载完成'
+    case 'installing':
+      return '正在安装更新…'
+    default:
+      return '尚未检查更新'
+  }
+})
+
+function saveSettings() {
+  toast.show('设置已保存')
+}
+
+function resetSettings() {
+  settingStore.reset()
+  toast.show('已恢复默认设置')
+}
+
+function toggleTop() {
+  window.api?.send('window:toggle-top')
+  toast.show('窗口置顶状态已切换')
+}
+</script>
 
 <style lang="scss" scoped>
 .settings-page {

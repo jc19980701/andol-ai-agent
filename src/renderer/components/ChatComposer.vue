@@ -1,3 +1,190 @@
+<template>
+  <div ref="composerWrap" class="composer-wrap" :class="{ 'is-compact': compact }">
+    <div v-if="quickOpen || attachMenuOpen" class="menu-backdrop" @click="closeMenus" />
+
+    <!-- 设计稿：hover「+」时上方浮现的深灰气泡提示（统一 Tooltip 组件） -->
+    <AppTooltip
+      :visible="tipVisible && !attachMenuOpen"
+      text="可添加文件、技能、连接器"
+      :x="tipX"
+      :y="tipY"
+      :width="184"
+    />
+
+    <!-- 设计稿：点击「+」弹出的上传菜单（1020:29657） -->
+    <div
+      v-if="attachMenuOpen"
+      class="upload-menu"
+      :style="{ left: menuPos.left + 'px', top: menuPos.top + 'px' }"
+      @click.stop
+    >
+      <button
+        class="um-row"
+        :class="{ 'um-highlight': localSubOpen }"
+        @click="openLocalSub"
+      >
+        <img :src="'./icons/menu-file.svg'" alt="" width="16" height="16" />
+        <span>添加文件</span>
+        <img class="um-arrow" :src="'./icons/menu-arrow.svg'" alt="" width="16" height="16" />
+      </button>
+      <div class="um-divider" />
+      <button class="um-row" :class="{ 'um-highlight': skillSubOpen }" @click="openSkillSub">
+        <img :src="'./icons/menu-skill.svg'" alt="" width="16" height="16" />
+        <span>技能</span>
+        <img class="um-arrow" :src="'./icons/menu-arrow.svg'" alt="" width="16" height="16" />
+      </button>
+      <button class="um-row" @click="chooseConnect">
+        <img :src="'./icons/menu-connect.svg'" alt="" width="16" height="16" />
+        <span>连接器</span>
+        <img class="um-arrow" :src="'./icons/menu-arrow.svg'" alt="" width="16" height="16" />
+      </button>
+    </div>
+
+    <!-- 设计稿：添加文件右侧展开的二级气泡「本地文件」（1020:29644） -->
+    <div
+      v-if="attachMenuOpen && localSubOpen"
+      class="upload-submenu"
+      :style="{ left: menuPos.left + 223 + 'px', top: menuPos.top + 12 + 'px' }"
+      @click.stop
+    >
+      <button class="us-row" @click="chooseLocalFile">
+        <img :src="'./icons/sub-localfile.svg'" alt="" width="16" height="16" />
+        <span>本地文件</span>
+      </button>
+    </div>
+
+    <!-- 设计稿 1020:34711：「技能」右侧展开的二级面板（搜索 + 技能列表 + 管理技能入口） -->
+    <div
+      v-if="attachMenuOpen && skillSubOpen"
+      class="skill-panel"
+      :style="{ left: menuPos.left + 223 + 'px', top: menuPos.top + 65 + 'px' }"
+      @click.stop
+    >
+      <div class="sp-search">
+        <img :src="'./icons/skill-search.svg'" alt="" width="16" height="16" />
+        <input v-model="skillQuery" type="text" placeholder="搜索技能" />
+      </div>
+      <div class="sp-list">
+        <button
+          v-for="item in skillItems.filter(s => s.name.includes(skillQuery))"
+          :key="item.name"
+          class="sp-item"
+          @click="useSkill(item)"
+        >
+          <span class="sp-badge">{{ item.badge }}</span>
+          <span class="sp-text">
+            <span class="sp-name">{{ item.name }}</span>
+            <span class="sp-desc">{{ item.desc }}</span>
+          </span>
+        </button>
+      </div>
+      <div class="sp-divider" />
+      <button class="sp-manage" @click="manageSkills">
+        <img :src="'./icons/skill-manage.svg'" alt="" width="16" height="16" />
+        <span>管理技能</span>
+      </button>
+    </div>
+
+    <!-- 图片预览弹窗：点击图片附件 chip 弹出，位于输入框上方 -->
+    <div
+      v-if="previewFile && previewFile.previewUrl"
+      class="image-preview"
+      :style="{ left: previewLeft + 'px' }"
+      @click.stop
+    >
+      <img :src="previewFile.previewUrl" :alt="previewFile.name" />
+    </div>
+
+    <div class="composer">
+      <div class="composer-input">
+        <!-- 可编辑区：附件 chip 与文字在同一内容流中，文字可紧跟文件并自然换行 -->
+        <div
+          ref="editor"
+          class="editor"
+          contenteditable="true"
+          spellcheck="false"
+          :data-placeholder="attachments.length ? '' : placeholder"
+          :class="{ 'is-empty': !text }"
+          @input="onEditorInput"
+          @keydown="onKeydown"
+          @paste="onPaste"
+        />
+      </div>
+
+      <!-- 设计稿：底部工具栏 = 左侧 + / 右侧 快速 + 发送（全部为原生 SVG） -->
+      <div class="composer-toolbar">
+        <button
+          ref="plusBtn"
+          class="plus-btn"
+          :class="{ 'is-open': attachMenuOpen }"
+          @click="toggleAttachMenu"
+          @mouseenter="showTip"
+          @mouseleave="hideTip"
+        >
+          <!-- 默认态：纯黑无底加号；hover 态：灰圆底加号；菜单打开态：× 关闭 -->
+          <img
+            v-if="attachMenuOpen"
+            :src="'./icons/menu-close.svg'"
+            alt=""
+            width="16"
+            height="16"
+          />
+          <img
+            v-else
+            :src="tipVisible ? './icons/real-add-fill.svg' : './icons/real-plus.svg'"
+            alt=""
+            width="24"
+            height="24"
+          />
+        </button>
+
+        <div class="toolbar-right">
+          <div class="menu-anchor model-anchor">
+            <button class="quick-tag" :class="{ active: quickOpen }" title="选择模型" @click="quickOpen = !quickOpen">
+              <img :src="'./icons/model-flash.svg'" alt="" width="16" height="16" />
+              <span>{{ selectedModel }}</span>
+              <img
+                class="quick-chevron"
+                :class="{ up: quickOpen }"
+                :src="'./icons/real-chevron-down.svg'"
+                alt=""
+                width="16"
+                height="16"
+              />
+            </button>
+            <!-- 设计稿 1020:29251 模型选择面板 -->
+            <div v-if="quickOpen" class="model-panel" @click.stop>
+              <div class="model-list">
+                <button
+                  v-for="m in models"
+                  :key="m.name"
+                  class="model-row"
+                  :class="{ selected: selectedModel === m.name }"
+                  @click="useModel(m.name)"
+                >
+                  <img :src="m.icon" alt="" class="model-icon" />
+                  <span>{{ m.name }}</span>
+                  <img v-if="selectedModel === m.name" :src="'./icons/model-check.svg'" alt="" class="model-check" />
+                </button>
+              </div>
+            </div>
+          </div>
+          <button
+            class="send-btn"
+            :class="{ ready: !!text.trim() || attachments.length > 0 }"
+            :disabled="!text.trim() && attachments.length === 0"
+            title="发送"
+            @click="submit"
+          >
+            <img class="send-circle" :src="'./icons/real-send-circle.svg'" alt="" width="30" height="30" />
+            <img class="send-arrow" :src="'./icons/real-send-arrow.svg'" alt="" width="16" height="16" />
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -365,193 +552,6 @@ function closeMenus() {
   closeAttachMenu()
 }
 </script>
-
-<template>
-  <div ref="composerWrap" class="composer-wrap" :class="{ 'is-compact': compact }">
-    <div v-if="quickOpen || attachMenuOpen" class="menu-backdrop" @click="closeMenus" />
-
-    <!-- 设计稿：hover「+」时上方浮现的深灰气泡提示（统一 Tooltip 组件） -->
-    <AppTooltip
-      :visible="tipVisible && !attachMenuOpen"
-      text="可添加文件、技能、连接器"
-      :x="tipX"
-      :y="tipY"
-      :width="184"
-    />
-
-    <!-- 设计稿：点击「+」弹出的上传菜单（1020:29657） -->
-    <div
-      v-if="attachMenuOpen"
-      class="upload-menu"
-      :style="{ left: menuPos.left + 'px', top: menuPos.top + 'px' }"
-      @click.stop
-    >
-      <button
-        class="um-row"
-        :class="{ 'um-highlight': localSubOpen }"
-        @click="openLocalSub"
-      >
-        <img :src="'./icons/menu-file.svg'" alt="" width="16" height="16" />
-        <span>添加文件</span>
-        <img class="um-arrow" :src="'./icons/menu-arrow.svg'" alt="" width="16" height="16" />
-      </button>
-      <div class="um-divider" />
-      <button class="um-row" :class="{ 'um-highlight': skillSubOpen }" @click="openSkillSub">
-        <img :src="'./icons/menu-skill.svg'" alt="" width="16" height="16" />
-        <span>技能</span>
-        <img class="um-arrow" :src="'./icons/menu-arrow.svg'" alt="" width="16" height="16" />
-      </button>
-      <button class="um-row" @click="chooseConnect">
-        <img :src="'./icons/menu-connect.svg'" alt="" width="16" height="16" />
-        <span>连接器</span>
-        <img class="um-arrow" :src="'./icons/menu-arrow.svg'" alt="" width="16" height="16" />
-      </button>
-    </div>
-
-    <!-- 设计稿：添加文件右侧展开的二级气泡「本地文件」（1020:29644） -->
-    <div
-      v-if="attachMenuOpen && localSubOpen"
-      class="upload-submenu"
-      :style="{ left: menuPos.left + 223 + 'px', top: menuPos.top + 12 + 'px' }"
-      @click.stop
-    >
-      <button class="us-row" @click="chooseLocalFile">
-        <img :src="'./icons/sub-localfile.svg'" alt="" width="16" height="16" />
-        <span>本地文件</span>
-      </button>
-    </div>
-
-    <!-- 设计稿 1020:34711：「技能」右侧展开的二级面板（搜索 + 技能列表 + 管理技能入口） -->
-    <div
-      v-if="attachMenuOpen && skillSubOpen"
-      class="skill-panel"
-      :style="{ left: menuPos.left + 223 + 'px', top: menuPos.top + 65 + 'px' }"
-      @click.stop
-    >
-      <div class="sp-search">
-        <img :src="'./icons/skill-search.svg'" alt="" width="16" height="16" />
-        <input v-model="skillQuery" type="text" placeholder="搜索技能" />
-      </div>
-      <div class="sp-list">
-        <button
-          v-for="item in skillItems.filter(s => s.name.includes(skillQuery))"
-          :key="item.name"
-          class="sp-item"
-          @click="useSkill(item)"
-        >
-          <span class="sp-badge">{{ item.badge }}</span>
-          <span class="sp-text">
-            <span class="sp-name">{{ item.name }}</span>
-            <span class="sp-desc">{{ item.desc }}</span>
-          </span>
-        </button>
-      </div>
-      <div class="sp-divider" />
-      <button class="sp-manage" @click="manageSkills">
-        <img :src="'./icons/skill-manage.svg'" alt="" width="16" height="16" />
-        <span>管理技能</span>
-      </button>
-    </div>
-
-    <!-- 图片预览弹窗：点击图片附件 chip 弹出，位于输入框上方 -->
-    <div
-      v-if="previewFile && previewFile.previewUrl"
-      class="image-preview"
-      :style="{ left: previewLeft + 'px' }"
-      @click.stop
-    >
-      <img :src="previewFile.previewUrl" :alt="previewFile.name" />
-    </div>
-
-    <div class="composer">
-      <div class="composer-input">
-        <!-- 可编辑区：附件 chip 与文字在同一内容流中，文字可紧跟文件并自然换行 -->
-        <div
-          ref="editor"
-          class="editor"
-          contenteditable="true"
-          spellcheck="false"
-          :data-placeholder="attachments.length ? '' : placeholder"
-          :class="{ 'is-empty': !text }"
-          @input="onEditorInput"
-          @keydown="onKeydown"
-          @paste="onPaste"
-        />
-      </div>
-
-      <!-- 设计稿：底部工具栏 = 左侧 + / 右侧 快速 + 发送（全部为原生 SVG） -->
-      <div class="composer-toolbar">
-        <button
-          ref="plusBtn"
-          class="plus-btn"
-          :class="{ 'is-open': attachMenuOpen }"
-          @click="toggleAttachMenu"
-          @mouseenter="showTip"
-          @mouseleave="hideTip"
-        >
-          <!-- 默认态：纯黑无底加号；hover 态：灰圆底加号；菜单打开态：× 关闭 -->
-          <img
-            v-if="attachMenuOpen"
-            :src="'./icons/menu-close.svg'"
-            alt=""
-            width="16"
-            height="16"
-          />
-          <img
-            v-else
-            :src="tipVisible ? './icons/real-add-fill.svg' : './icons/real-plus.svg'"
-            alt=""
-            width="24"
-            height="24"
-          />
-        </button>
-
-        <div class="toolbar-right">
-          <div class="menu-anchor model-anchor">
-            <button class="quick-tag" :class="{ active: quickOpen }" title="选择模型" @click="quickOpen = !quickOpen">
-              <img :src="'./icons/model-flash.svg'" alt="" width="16" height="16" />
-              <span>{{ selectedModel }}</span>
-              <img
-                class="quick-chevron"
-                :class="{ up: quickOpen }"
-                :src="'./icons/real-chevron-down.svg'"
-                alt=""
-                width="16"
-                height="16"
-              />
-            </button>
-            <!-- 设计稿 1020:29251 模型选择面板 -->
-            <div v-if="quickOpen" class="model-panel" @click.stop>
-              <div class="model-list">
-                <button
-                  v-for="m in models"
-                  :key="m.name"
-                  class="model-row"
-                  :class="{ selected: selectedModel === m.name }"
-                  @click="useModel(m.name)"
-                >
-                  <img :src="m.icon" alt="" class="model-icon" />
-                  <span>{{ m.name }}</span>
-                  <img v-if="selectedModel === m.name" :src="'./icons/model-check.svg'" alt="" class="model-check" />
-                </button>
-              </div>
-            </div>
-          </div>
-          <button
-            class="send-btn"
-            :class="{ ready: !!text.trim() || attachments.length > 0 }"
-            :disabled="!text.trim() && attachments.length === 0"
-            title="发送"
-            @click="submit"
-          >
-            <img class="send-circle" :src="'./icons/real-send-circle.svg'" alt="" width="30" height="30" />
-            <img class="send-arrow" :src="'./icons/real-send-arrow.svg'" alt="" width="16" height="16" />
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
 
 <style lang="scss" scoped>
 .composer-wrap {

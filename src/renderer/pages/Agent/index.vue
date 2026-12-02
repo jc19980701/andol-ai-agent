@@ -1,3 +1,63 @@
+<template>
+  <div class="page">
+    <header class="page-header">
+      <div>
+        <h1>专家</h1>
+        <p>选择一位专家，开始更专业的工作</p>
+      </div>
+      <button class="primary-btn" @click="showCreate = true">+ 创建专家</button>
+    </header>
+
+    <div class="toolbar">
+      <input v-model="keyword" class="search" placeholder="搜索专家" />
+      <div class="tabs">
+        <button
+          v-for="tab in categories"
+          :key="tab"
+          :class="{ active: category === tab }"
+          @click="category = tab"
+        >
+          {{ tab }}
+        </button>
+      </div>
+    </div>
+
+    <div class="expert-grid">
+      <div v-for="(expert, index) in filtered()" :key="expert.name + index" class="expert-card">
+        <div class="expert-avatar" :style="{ background: expert.color }">{{ expert.icon }}</div>
+        <div class="expert-info">
+          <div class="expert-name">{{ expert.name }}</div>
+          <div class="expert-desc">{{ expert.desc }}</div>
+        </div>
+        <button class="use-btn" @click="useExpert(expert.name)">使用</button>
+      </div>
+    </div>
+
+    <section class="my-agents">
+      <h2>我的智能体</h2>
+      <div class="agent-row">
+        <button v-for="agent in agentStore.agents" :key="agent.id" class="agent-chip" @click="useExpert(agent.name)">
+          <span class="agent-dot" />
+          <span>{{ agent.name }}</span>
+          <span v-if="agent.builtin" class="builtin">内置</span>
+        </button>
+      </div>
+    </section>
+
+    <div v-if="showCreate" class="modal-backdrop" @click="showCreate = false">
+      <div class="modal" @click.stop>
+        <h2>创建专家</h2>
+        <label>名称<input v-model="newName" placeholder="例如：合同审查专家" /></label>
+        <label>描述<input v-model="newDesc" placeholder="这个专家擅长什么？" /></label>
+        <div class="modal-actions">
+          <button @click="showCreate = false">取消</button>
+          <button class="confirm" @click="createExpert">创建</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -59,66 +119,6 @@ function useExpert(name: string) {
   toast.show(`已切换到 ${name}`)
 }
 </script>
-
-<template>
-  <div class="page">
-    <header class="page-header">
-      <div>
-        <h1>专家</h1>
-        <p>选择一位专家，开始更专业的工作</p>
-      </div>
-      <button class="primary-btn" @click="showCreate = true">+ 创建专家</button>
-    </header>
-
-    <div class="toolbar">
-      <input v-model="keyword" class="search" placeholder="搜索专家" />
-      <div class="tabs">
-        <button
-          v-for="tab in categories"
-          :key="tab"
-          :class="{ active: category === tab }"
-          @click="category = tab"
-        >
-          {{ tab }}
-        </button>
-      </div>
-    </div>
-
-    <div class="expert-grid">
-      <div v-for="(expert, index) in filtered()" :key="expert.name + index" class="expert-card">
-        <div class="expert-avatar" :style="{ background: expert.color }">{{ expert.icon }}</div>
-        <div class="expert-info">
-          <div class="expert-name">{{ expert.name }}</div>
-          <div class="expert-desc">{{ expert.desc }}</div>
-        </div>
-        <button class="use-btn" @click="useExpert(expert.name)">使用</button>
-      </div>
-    </div>
-
-    <section class="my-agents">
-      <h2>我的智能体</h2>
-      <div class="agent-row">
-        <button v-for="agent in agentStore.agents" :key="agent.id" class="agent-chip" @click="useExpert(agent.name)">
-          <span class="agent-dot" />
-          <span>{{ agent.name }}</span>
-          <span v-if="agent.builtin" class="builtin">内置</span>
-        </button>
-      </div>
-    </section>
-
-    <div v-if="showCreate" class="modal-backdrop" @click="showCreate = false">
-      <div class="modal" @click.stop>
-        <h2>创建专家</h2>
-        <label>名称<input v-model="newName" placeholder="例如：合同审查专家" /></label>
-        <label>描述<input v-model="newDesc" placeholder="这个专家擅长什么？" /></label>
-        <div class="modal-actions">
-          <button @click="showCreate = false">取消</button>
-          <button class="confirm" @click="createExpert">创建</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
 
 <style lang="scss" scoped>
 .page {

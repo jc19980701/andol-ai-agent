@@ -1,3 +1,11 @@
+<template>
+  <Transition name="tip">
+    <div v-if="visible" class="app-tooltip" :style="style">
+      <span class="app-tooltip__text">{{ text }}</span>
+    </div>
+  </Transition>
+</template>
+
 <script setup lang="ts">
 import { computed } from 'vue'
 
@@ -31,14 +39,6 @@ const style = computed(() => {
   }
 })
 </script>
-
-<template>
-  <Transition name="tip">
-    <div v-if="visible" class="app-tooltip" :style="style">
-      <span class="app-tooltip__text">{{ text }}</span>
-    </div>
-  </Transition>
-</template>
 
 <style scoped>
 .app-tooltip {

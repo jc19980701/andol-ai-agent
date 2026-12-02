@@ -1,10 +1,10 @@
-<script setup lang="ts">
-// 连接器页面：设计稿暂无内容，保留空白页占位
-</script>
-
 <template>
   <div class="connector-page"></div>
 </template>
+
+<script setup lang="ts">
+// 连接器页面：设计稿暂无内容，保留空白页占位
+</script>
 
 <style lang="scss" scoped>
 .connector-page {

@@ -1,28 +1,3 @@
-<script setup lang="ts">
-import { useRouter } from 'vue-router'
-import { useToast } from '../../composables/useToast'
-import { usePendingPrompt } from '../../composables/usePendingPrompt'
-
-const router = useRouter()
-const toast = useToast()
-const pending = usePendingPrompt()
-
-const items = [
-  { title: '文档创作', desc: '报告、方案、合同，一句话生成', tag: '热门', color: '#eef2ff', text: '#5b7cfa' },
-  { title: '数据分析', desc: '上传表格，自动清洗与可视化', tag: '推荐', color: '#ecf8f2', text: '#22a07a' },
-  { title: 'PPT 生成', desc: '从想法到成稿，只需几分钟', tag: '常用', color: '#fff1ee', text: '#e4645b' },
-  { title: '深度研究', desc: '多源检索、交叉验证、输出结论', tag: 'NEW', color: '#f5eeff', text: '#8b5cf6' },
-  { title: '图片与视频', desc: '文生图、图生视频，创意即刻呈现', tag: 'Creative', color: '#fff5e8', text: '#d98a2b' },
-  { title: '代码开发', desc: '写代码、查问题、做重构', tag: '研发', color: '#eaf6fb', text: '#3b9abb' },
-]
-
-function openItem(title: string) {
-  pending.setPrompt(`帮我使用「${title}」能力：`)
-  router.push('/chat')
-  toast.show(`已打开 ${title}`)
-}
-</script>
-
 <template>
   <div class="page">
     <header class="page-header">
@@ -48,6 +23,31 @@ function openItem(title: string) {
     </div>
   </div>
 </template>
+
+<script setup lang="ts">
+import { useRouter } from 'vue-router'
+import { useToast } from '../../composables/useToast'
+import { usePendingPrompt } from '../../composables/usePendingPrompt'
+
+const router = useRouter()
+const toast = useToast()
+const pending = usePendingPrompt()
+
+const items = [
+  { title: '文档创作', desc: '报告、方案、合同，一句话生成', tag: '热门', color: '#eef2ff', text: '#5b7cfa' },
+  { title: '数据分析', desc: '上传表格，自动清洗与可视化', tag: '推荐', color: '#ecf8f2', text: '#22a07a' },
+  { title: 'PPT 生成', desc: '从想法到成稿，只需几分钟', tag: '常用', color: '#fff1ee', text: '#e4645b' },
+  { title: '深度研究', desc: '多源检索、交叉验证、输出结论', tag: 'NEW', color: '#f5eeff', text: '#8b5cf6' },
+  { title: '图片与视频', desc: '文生图、图生视频，创意即刻呈现', tag: 'Creative', color: '#fff5e8', text: '#d98a2b' },
+  { title: '代码开发', desc: '写代码、查问题、做重构', tag: '研发', color: '#eaf6fb', text: '#3b9abb' },
+]
+
+function openItem(title: string) {
+  pending.setPrompt(`帮我使用「${title}」能力：`)
+  router.push('/chat')
+  toast.show(`已打开 ${title}`)
+}
+</script>
 
 <style lang="scss" scoped>
 .page {
