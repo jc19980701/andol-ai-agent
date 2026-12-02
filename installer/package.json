@@ -1,0 +1,21 @@
+{
+  "name": "andol-installer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Andol 安装与卸载程序",
+  "main": "src/main.js",
+  "scripts": {
+    "dev": "electron .",
+    "build": "node scripts/build.js"
+  },
+  "dependencies": {
+    "vue": "^3.4.21"
+  },
+  "devDependencies": {
+    "electron": "30.5.1",
+    "electron-builder": "^24.13.3",
+    "vite": "^5.1.6",
+    "@vitejs/plugin-vue": "^5.0.4"
+  },
+  "author": "Andol Team"
+}

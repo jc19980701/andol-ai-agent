@@ -1,0 +1,34 @@
+appId: com.andol.installer
+productName: Andol 安装程序
+copyright: Copyright © 2026 Andol Team
+asar: true
+
+directories:
+  output: ../release/installer
+  buildResources: build
+
+files:
+  - src/**/*
+  - package.json
+
+extraResources:
+  - from: app
+    to: app
+    filter:
+      - "**/*"
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: build/icons/icon.ico
+  artifactName: Andol-Setup-${version}.${ext}
+
+nsis:
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: false
+  createStartMenuShortcut: false
+  uninstallDisplayName: "Andol 安装程序"
+  deleteAppDataOnUninstall: true

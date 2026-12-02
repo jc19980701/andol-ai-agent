@@ -39,27 +39,7 @@ if (existsSync(srcExe)) {
   console.log(`\n[build] 安装包: release/${version}/${exeName}`)
 }
 
-// 生成卸载助手 exe（NSIS 编译）与说明文件
-const uninstallExe = path.join(standardDir, 'Uninstall-Andol.exe')
-const makensis = path.join(
-  process.env.LOCALAPPDATA || '',
-  'electron-builder/Cache/nsis/nsis-3.0.4.1/Bin/makensis.exe',
-)
-if (existsSync(makensis)) {
-  const compiled = spawnSync(
-    makensis,
-    ['/INPUTCHARSET', 'UTF8', `/DUNINST_OUT=${uninstallExe}`, 'build/uninstaller.nsi'],
-    { cwd: root, stdio: 'inherit', shell: true },
-  )
-  if (compiled.status === 0 && existsSync(uninstallExe)) {
-    console.log(`[build] 卸载程序: release/${version}/Uninstall-Andol.exe`)
-  } else {
-    console.warn('[build] 卸载 exe 编译失败（可手动运行 makensis 编译）')
-  }
-} else {
-  console.warn('[build] 未找到 NSIS 编译器，跳过卸载 exe 生成')
-}
-
+// 生成卸载说明文件（卸载 exe 由自定义卸载器构建步骤产出）
 const uninstaller = spawnSync('python', ['scripts/make-uninstaller.py'], {
   cwd: root,
   stdio: 'inherit',
@@ -69,5 +49,40 @@ if (uninstaller.status === 0) {
   console.log('[build] 卸载说明已生成到发布目录')
 } else {
   console.warn('[build] 卸载说明生成失败（不影响安装包）')
+}
+
+// 构建自定义安装器与卸载器（现代 UI）
+const instEnv = { ...env }
+delete instEnv.ELECTRON_RUN_AS_NODE
+delete instEnv.NODE_OPTIONS
+
+if (existsSync(path.join(root, 'installer', 'scripts', 'build.js'))) {
+  console.log('\n[build] 开始构建自定义安装器...')
+  const instResult = spawnSync('node', ['installer/scripts/build.js'], {
+    cwd: root,
+    stdio: 'inherit',
+    shell: true,
+    env: instEnv,
+  })
+  if (instResult.status === 0) {
+    console.log('[build] 自定义安装器已构建')
+  } else {
+    console.warn('[build] 自定义安装器构建失败（原 NSIS 安装包仍可用）')
+  }
+}
+
+if (existsSync(path.join(root, 'installer', 'scripts', 'build-uninstaller.js'))) {
+  console.log('\n[build] 开始构建自定义卸载器...')
+  const unResult = spawnSync('node', ['installer/scripts/build-uninstaller.js'], {
+    cwd: root,
+    stdio: 'inherit',
+    shell: true,
+    env: instEnv,
+  })
+  if (unResult.status === 0) {
+    console.log('[build] 自定义卸载器已构建')
+  } else {
+    console.warn('[build] 自定义卸载器构建失败（旧卸载器仍可用）')
+  }
 }
 console.log(`[build] 本次构建目录: ${outDir}`)

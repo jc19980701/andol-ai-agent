@@ -17,6 +17,8 @@ dist-web
 release
 out
 src/renderer/dist-*
+installer/app
+installer/node_modules
 
 # Editor directories and files
 .idea
