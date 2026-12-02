@@ -1,0 +1,31 @@
+# macOS DMG 构建流水线
+# 前提：需要一个带 macOS 环境的 GitLab Runner（用 tag `macos` 标记）
+
+stages:
+  - build
+
+build:mac:
+  stage: build
+  tags:
+    - macos          # 必须是 macOS Runner，否则无法生成 DMG
+  script:
+    - node --version
+    - npm --version
+    - npm install
+    - npm run typecheck
+    - npm run build:mac
+  artifacts:
+    name: "Andol-macOS-$CI_COMMIT_SHORT_SHA"
+    paths:
+      - release/*/*.dmg
+      - release/*/*.zip
+    expire_in: 30 days
+  rules:
+    # 网页端手动触发（CI/CD -> Pipelines -> Run pipeline）
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+    # 打 v* 标签时自动构建发布版
+    - if: '$CI_COMMIT_TAG =~ /^v/'
+    # dev 分支推送时提供手动按钮，不自动跑
+    - if: '$CI_COMMIT_BRANCH == "dev"'
+      when: manual
+      allow_failure: true
