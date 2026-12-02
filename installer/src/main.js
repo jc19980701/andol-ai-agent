@@ -151,13 +151,20 @@ function writeRegistry(installDir) {
 
 // 安装
 ipcMain.handle('install', async (event, installDir) => {
+  const oldNoAsar = process.noAsar
   try {
     const source = getAppSource()
     if (!source) throw new Error('未找到应用文件，安装器可能不完整')
 
+    // 临时禁用 asar 拦截：内置应用里有 resources/app.asar，
+    // 不禁用会被 Electron 误解析为安装器自身归档导致 ENOENT
+    process.noAsar = true
+
     // 复制文件
     fs.mkdirSync(installDir, { recursive: true })
     copyDir(source, installDir)
+
+    process.noAsar = oldNoAsar
 
     // 创建快捷方式
     if (!fs.existsSync(START_MENU)) fs.mkdirSync(START_MENU, { recursive: true })
@@ -170,6 +177,7 @@ ipcMain.handle('install', async (event, installDir) => {
 
     return { success: true, installDir }
   } catch (e) {
+    process.noAsar = oldNoAsar
     return { success: false, error: e.message }
   }
 })
