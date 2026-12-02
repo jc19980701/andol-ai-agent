@@ -19,6 +19,8 @@ on:
 jobs:
   build-mac:
     runs-on: macos-latest
+    permissions:
+      contents: write   # 允许创建 Release 并上传 DMG
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -76,4 +78,4 @@ jobs:
           files: release/*/*.dmg
           prerelease: false
         env:
-          GITHUB_TOKEN: ${{ secrets.GH_PAT }}
+          GITHUB_TOKEN: ${{ github.token }}
