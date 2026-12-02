@@ -2,7 +2,7 @@
   "name": "andol-ai-agent",
   "private": true,
   "version": "1.0.0",
-  "description": "Andol - AI 桌面助手",
+  "description": "Andol - 交通安全助手",
   "type": "module",
   "main": "dist-electron/index.js",
   "author": "Andol Team",
