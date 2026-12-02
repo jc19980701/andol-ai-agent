@@ -1,104 +1,156 @@
-# macOS 签名与公证配置指南
+# macOS 签名与公证配置指南（Windows + AppUploader 用户版）
 
-目标：让 Andol DMG 签名 + 公证，双击即可打开，不再提示"无法验证开发者"。
+目标：让 Andol DMG 签名 + 公证，**双击即可打开**，不再提示"无法验证开发者"。
 
-工作流已配置好，只需在 GitHub 仓库添加 5 个 Secrets。
+你的情况：付费 Apple 开发者账号 + 国内 AppUploader 工具 + Windows 环境（没有 Mac）。
+
+核心结论：**AppUploader 生成的 iOS 发布证书不能用于 Mac 公证**。Mac 公证必须用 **Developer ID Application** 证书。但付费账号可以创建这个证书，且在 Windows 上就能完成，不需要 Mac。
 
 ---
 
-## 第 1 步：准备 Developer ID 证书（.p12）
+## 重要概念（先分清）
 
-### 1.1 在 Mac 上（或钥匙串访问）导出证书
+| 证书类型 | 用途 | AppUploader 支持？ |
+|---|---|---|
+| iOS Distribution | iOS App 上架 | ✓ 支持（你现有的） |
+| **Developer ID Application** | **Mac 应用签名公证** | ✗ 不支持，需去 Apple 后台单独创建 |
 
-前提：你在 Apple Developer 后台已创建 **Developer ID Application** 证书，并已 downloaded 安装到 Mac 钥匙串。
+公证还需要一组 **App Store Connect API 密钥**（.p8），这个在网页上生成，跟 AppUploader 无关。
 
-1. 打开 Mac 的「钥匙串访问」→「登录」→「我的证书」
-2. 找到 `Developer ID Application: <你的名字/公司> (TEAMID)`
-3. 右键 →「导出」→ 保存为 `.p12` 文件
-4. 设置导出密码（记住它，后面要用）
+---
 
-### 1.2 转成 base64
+## 第 1 步：用 OpenSSL 生成 CSR 和私钥（Windows 上做）
 
-在 Mac 终端执行：
+Windows 的 Git Bash 自带 OpenSSL。打开 Git Bash，执行：
 
 ```bash
-base64 -i ~/Desktop/证书.p12 -o ~/Desktop/cert-base64.txt
+mkdir -p ~/andol-cert && cd ~/andol-cert
+
+# 生成私钥
+openssl genrsa -out AndolKey.key 2048
+
+# 用私钥生成 CSR（邮箱换成你的 Apple 账号邮箱，CN 随便填）
+openssl req -new -key AndolKey.key -out Andol.csr -subj "/emailAddress=你的邮箱@example.com, CN=Andol Dev, C=CN"
 ```
 
-（把路径换成你实际的路径）
+生成两个文件：
+- `AndolKey.key` —— **私钥，务必保管好**，别发给任何人
+- `Andol.csr` —— 用来向 Apple 申请证书
 
 ---
 
-## 第 2 步：准备 App Store Connect API 密钥（.p8）
+## 第 2 步：在 Apple Developer 后台创建 Developer ID Application 证书
 
-1. 打开 https://appstoreconnect.apple.com/access/api
+1. 打开 https://developer.apple.com/account/resources/certificates/list
+2. 点「+」新建证书
+3. 证书类型选 **Developer ID Application**（Software 分类下）
+4. Profile Type 选 **G2 Sub-CA**（Xcode 11.4.1+）
+5. 上传第 1 步生成的 `Andol.csr`
+6. 下载生成的 `.cer` 文件（如 `developerID_application.cer`）
+
+---
+
+## 第 3 步：把 .cer + 私钥打包成 .p12
+
+在 Git Bash 里，把第 2 步下载的 `.cer` 放到 `~/andol-cert/` 目录，然后执行：
+
+```bash
+cd ~/andol-cert
+
+# 先转成 PEM
+openssl x509 -in developerID_application.cer -inform DER -out developerID_application.pem
+
+# 打包成 p12，设置一个密码（就是后面的 CSC_KEY_PASSWORD）
+openssl pkcs12 -export \
+  -inkey AndolKey.key \
+  -in developerID_application.pem \
+  -out AndolDeveloperID.p12 \
+  -name "Andol Developer ID"
+```
+
+执行时会让你输入 Export Password（**记住它**，后面要用）。
+
+---
+
+## 第 4 步：生成 App Store Connect API 密钥（.p8）
+
+1. 打开 https://appstoreconnect.apple.com/access/integrations/api
 2. 点「+」生成 API 密钥：
    - Name：`andol-notarize`（随意）
    - Access：选 **Developer** 或 **App Manager**
-3. 生成后**立即下载** `.p8` 文件（Apple 只让下载一次）
-4. 页面上记下两个值：
+3. **立即下载** `.p8` 文件（Apple 只让下载一次，如 `AuthKey_ABC123DEFG.p8`）
+4. 记下页面显示的：
    - **Key ID**（如 `ABC123DEFG`）
-   - **Issuer ID**（如 `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`）
-
-### 转成 base64
-
-```bash
-base64 -i ~/Downloads/AuthKey_ABC123DEFG.p8 -o ~/Desktop/apikey-base64.txt
-```
+   - **Issuer ID**（UUID 格式）
 
 ---
 
-## 第 3 步：在 GitHub 仓库添加 Secrets
+## 第 5 步：把证书和密钥转成 base64
+
+在 Git Bash 里：
+
+```bash
+cd ~/andol-cert
+
+# p12 证书
+base64 -w0 AndolDeveloperID.p12 > cert-b64.txt
+
+# p8 API 密钥（把路径换成你下载的位置）
+base64 -w0 ~/Downloads/AuthKey_ABC123DEFG.p8 > apikey-b64.txt
+```
+
+> Windows Git Bash 的 base64 需要 `-w0` 参数避免换行。
+
+---
+
+## 第 6 步：在 GitHub 仓库添加 5 个 Secrets
 
 打开 https://github.com/jc19980701/andol-ai-agent/settings/secrets/actions
 点 **New repository secret**，逐个添加：
 
-| Secret 名称 | 值 | 说明 |
+| Secret 名称 | 值 | 来源 |
 |---|---|---|
-| `CSC_LINK` | 第 1.2 步的 cert-base64.txt **内容** | p12 证书的 base64 字符串 |
-| `CSC_KEY_PASSWORD` | 导出 p12 时设置的密码 | 证书密码 |
-| `APPLE_API_KEY` | 第 2 步的 apikey-base64.txt **内容** | p8 密钥的 base64 字符串 |
-| `APPLE_API_KEY_ID` | Key ID | 如 ABC123DEFG |
-| `APPLE_API_ISSUER` | Issuer ID | UUID 格式 |
+| `CSC_LINK` | `cert-b64.txt` 的**内容** | 第 5 步 |
+| `CSC_KEY_PASSWORD` | 第 3 步设置的 p12 密码 | 你设置的 |
+| `APPLE_API_KEY` | `apikey-b64.txt` 的**内容** | 第 5 步 |
+| `APPLE_API_KEY_ID` | Key ID | 第 4 步 |
+| `APPLE_API_ISSUER` | Issuer ID | 第 4 步 |
 
 > 注意：是把 txt 文件里的**内容**粘贴进去，不是文件路径。
 
 ---
 
-## 第 4 步：触发构建
+## 第 7 步：触发构建
 
-Secrets 全部添加后：
+Secrets 添加完后告诉我，我触发构建。或者你自己：
 1. 打开 https://github.com/jc19980701/andol-ai-agent/actions
-2. 选择 **Build macOS Installer (signed & notarized)** → Run workflow
-3. 构建完成后会自动签名、公证、发布到 Release
+2. 选 **Build macOS Installer (signed & notarized)** → Run workflow
+3. 构建会自动签名、公证、发布到 Release
 
-构建日志里会显示验证结果：
-- `codesign OK` —— 签名成功
-- `notarization stapled` —— 公证票据已附加
+构建日志里应看到：
+- `codesign OK: ...`
+- `notarization stapled: ...`
 
 ---
 
 ## 常见问题
 
-**Q: 没有 Developer ID Application 证书？**
-A: 到 https://developer.apple.com/account/resources/certificates/list 创建，需要 Certificate Signing Request（CSR），可以用 Mac 钥匙串生成。
+**Q: 我直接用 AppUploader 生成的 p12 行不行？**
+A: 不行。AppUploader 生成的是 iOS 证书（iOS Distribution / Development），Mac 公证需要 Developer ID Application 证书，类型不对会签名失败。按上面步骤单独创建。
 
-**Q: 用 Apple ID + App 专用密码可以吗？**
-A: 可以，但推荐 API 密钥（Apple ID 方式需要 App 专用密码，且容易因账号问题失败）。如果要用 Apple ID 方式，把 `APPLE_ID`、`APPLE_APP_SPECIFIC_PASSWORD`、`APPLE_TEAM_ID` 三个 secret 加上，工作流需要相应调整。
+**Q: 第 3 步 openssl 报错 "unable to load private key"？**
+A: 检查 `.cer` 是不是 DER 格式（从 Apple 下载的就是），转换命令里的 `-inform DER` 别漏。确认 `AndolKey.key` 和第 1 步 CSR 是同一次生成的。
 
 **Q: 公证失败？**
-A: 常见原因：
-- 证书类型不对（必须是 Developer ID Application，不能用 Development 证书）
-- API Key 权限不足（需要 Developer 或更高）
-- Team ID 与证书不匹配
+A: 常见原因：证书类型不对、API Key 权限不足、bundle id 冲突。把 Actions 日志发我。
 
-**Q: appId 冲突？**
-A: 当前 appId 是 `com.andol.app`，公证要求 bundle id 与证书无直接绑定，但需唯一。如需修改告诉我。
+**Q: 忘记 p12 密码？**
+A: 导出时设的密码无法找回，只能从第 1 步重新生成私钥和 CSR，重新申请证书。
 
 ---
 
 ## 安全提示
 
-- 私钥和证书**仅在 GitHub Secrets 中保存**，不会写进代码或日志
-- `.p8` 和 `.p12` 文件构建时临时生成，构建结束即删除
-- 不要把证书文件发给任何人
+- 私钥（`.key`）和 p12 **绝不进 Git 仓库、不发任何人**
+- 只在 GitHub Secrets 里保存 base64，构建用完即删
+- `.key` 文件本地保管好，证书过期续期还要用
